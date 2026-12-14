@@ -87,3 +87,10 @@ C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\users.
 C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\obj\Debug\net10.0\compressed\iuignjf7ki-{0}-tesecronk5-tesecronk5.gz
 C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\bookings.json
 C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\sitters.json
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\obj\Debug\net10.0\BlazorApp1.csproj.AssemblyReference.cache
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\obj\Debug\net10.0\BlazorApp1.sourcelink.json
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\Microsoft.Extensions.Logging.Abstractions.dll
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\Npgsql.dll
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\bin\Debug\net10.0\System.Diagnostics.DiagnosticSource.dll
+C:\Users\janse\OneDrive\Desktop\App(Sitting)\BlazorApp1\obj\Debug\net10.0\BlazorApp1.csproj.Up2Date
