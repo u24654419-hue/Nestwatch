@@ -1,0 +1,146 @@
+@page "/admin-users"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+
+<PageTitle>Users & Roles — NestWatch Admin</PageTitle>
+
+<div class="mb-4">
+    <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Registered Users & Roles</h1>
+    <p style="color: #475569; margin: 0;">Assign each registered login as a Customer, Sitter, or Admin and manage linked sitter profiles.</p>
+</div>
+
+<div class="p-4 bg-white rounded-4 border shadow-sm">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color: #0f172a;">🔑 All Accounts (@UserAccount.RegisteredUsers.Count)</h4>
+            <small class="text-muted">Role changes take effect immediately.</small>
+        </div>
+        @if (!string.IsNullOrEmpty(RoleUpdateMessage))
+        {
+            <span class="badge bg-success p-2">@RoleUpdateMessage</span>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead style="background-color: #f8fafc;">
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Precise Location</th>
+                    <th>Login Role</th>
+                    <th>Linked Sitter Profile</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in UserAccount.RegisteredUsers)
+                {
+                    <tr>
+                        <td class="fw-semibold">
+                            @user.FullName
+                            @if (user.HasPendingSitterRequest)
+                            {
+                                <span class="badge bg-warning text-dark ms-1">Sitter Request</span>
+                            }
+                        </td>
+                        <td>@user.Email</td>
+                        <td>@user.PhoneNumber</td>
+                        <td>@user.Location</td>
+                        <td>
+                            <select class="form-select form-select-sm"
+                                    value="@user.Role"
+                                    @onchange="(e) => ChangeRole(user, e.Value?.ToString())">
+                                <option value="Customer">Customer</option>
+                                <option value="Sitter">Sitter</option>
+                                <option value="Admin">Admin</option>
+                            </select>
+                        </td>
+                        <td>
+                            @if (user.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <select class="form-select form-select-sm"
+                                        value="@(user.SitterProfileId ?? 1)"
+                                        @onchange="(e) => ChangeLinkedSitter(user, e.Value?.ToString())">
+                                    @foreach (var s in NestWatchStore.Sitters)
+                                    {
+                                        <option value="@s.Id">@s.Name</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (Session.CurrentUser?.Id != user.Id)
+                            {
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveUser(user)">Remove</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private string? RoleUpdateMessage;
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn || !Session.CurrentRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        UserAccount.ReloadFromDisk();
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+    }
+
+    private void ChangeRole(UserAccount user, string? role)
+    {
+        if (string.IsNullOrEmpty(role)) return;
+
+        if (role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+        {
+            var profile = NestWatchStore.EnsureSitterProfileForUser(user);
+            UserAccount.UpdateUserRole(user.Id, "Sitter", profile.Id);
+            RoleUpdateMessage = $"Approved {user.FullName} as Sitter and linked profile \"{profile.Name}\".";
+        }
+        else
+        {
+            NestWatchStore.RemoveSitterProfile(user.SitterProfileId);
+            UserAccount.UpdateUserRole(user.Id, role, null);
+            RoleUpdateMessage = $"Updated {user.FullName} to {role}.";
+        }
+
+        Session.SyncCurrentUserFromDisk();
+    }
+
+    private void ChangeLinkedSitter(UserAccount user, string? sitterIdText)
+    {
+        if (int.TryParse(sitterIdText, out int sitterId))
+        {
+            UserAccount.UpdateUserRole(user.Id, "Sitter", sitterId);
+            var sitter = NestWatchStore.GetSitterById(sitterId);
+            RoleUpdateMessage = $"Linked {user.FullName} to {sitter.Name}.";
+            Session.SyncCurrentUserFromDisk();
+        }
+    }
+
+    private void RemoveUser(UserAccount user)
+    {
+        if (user.SitterProfileId is not null)
+        {
+            NestWatchStore.RemoveSitterProfile(user.SitterProfileId);
+        }
+        UserAccount.DeleteUser(user.Id);
+        RoleUpdateMessage = $"Removed {user.FullName}.";
+    }
+}

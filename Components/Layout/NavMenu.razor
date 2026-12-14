@@ -1,0 +1,147 @@
+﻿@implements IDisposable
+@inject UserSessionService Session
+
+<div class="top-row ps-3 navbar navbar-dark nw-sidebar-header">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="@HomeRoute">NestWatch</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable nw-sidebar" onclick="document.querySelector('.navbar-toggler').click()">
+    <div class="px-3 pt-3 pb-2">
+        <div class="p-2 px-3 rounded-3 text-white" style="background: rgba(255,255,255,0.14); font-size: 0.84rem; border: 1px solid rgba(255,255,255,0.18);">
+            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">
+                @CurrentRole Portal
+            </div>
+            <div class="fw-bold text-truncate">@(Session.CurrentUser?.FullName ?? "Guest User")</div>
+        </div>
+    </div>
+
+    <nav class="nav flex-column pt-1">
+        @if (CurrentRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin-dashboard" Match="NavLinkMatch.All">
+                    <span class="me-2">🛡️</span> Admin Overview
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin-sitters">
+                    <span class="me-2">💬</span> Sitters & Messages
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin-requests">
+                    <span class="me-2">📋</span> Requests & Approvals
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin-users">
+                    <span class="me-2">🔑</span> Users & Roles
+                </NavLink>
+            </div>
+        }
+        else if (CurrentRole.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="sitter-dashboard" Match="NavLinkMatch.All">
+                    <span class="me-2">📋</span> My Sitter Portal
+                </NavLink>
+            </div>
+        }
+        else
+        {
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="dashboard" Match="NavLinkMatch.All">
+                    <span class="me-2">🏠</span> Home
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="request-sitting">
+                    <span class="me-2">🔍</span> Request Sitting
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="current-sittings">
+                    <span class="me-2">📅</span> Current Sittings
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="past-sittings">
+                    <span class="me-2">⭐</span> Past Sittings
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="apply-sitter">
+                    <span class="me-2">🙋</span> Request to be a Sitter
+                </NavLink>
+            </div>
+        }
+
+        <hr style="border-color: rgba(255,255,255,0.22); margin: 1rem 1.25rem;" />
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="login?logout=true">
+                <span class="me-2">🚪</span> Log Out / Switch Role
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private string CurrentRole => Session.CurrentRole;
+
+    private string HomeRoute => CurrentRole switch
+    {
+        "Admin" => "/admin-dashboard",
+        "Sitter" => "/sitter-dashboard",
+        _ => "/dashboard"
+    };
+
+    protected override void OnInitialized()
+    {
+        Session.OnChange += HandleSessionChanged;
+    }
+
+    private void HandleSessionChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Session.OnChange -= HandleSessionChanged;
+    }
+}
+
+<style>
+    .nw-sidebar-header {
+        background-color: #1e3a8a !important;
+    }
+
+    .nw-sidebar {
+        background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%) !important;
+        min-height: calc(100vh - 3.5rem);
+    }
+
+    .nw-sidebar .nav-link {
+        color: rgba(255, 255, 255, 0.90) !important;
+        border-radius: 10px;
+        margin-bottom: 0.3rem;
+        font-weight: 500;
+        padding: 0.7rem 0.9rem;
+    }
+
+    .nw-sidebar .nav-link:hover,
+    .nw-sidebar .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.22) !important;
+        color: #ffffff !important;
+        font-weight: 600;
+    }
+</style>

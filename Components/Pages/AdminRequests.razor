@@ -1,0 +1,159 @@
+@page "/admin-requests"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+
+<PageTitle>Requests & Approvals — NestWatch Admin</PageTitle>
+
+<div class="mb-4">
+    <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Requests & Approvals</h1>
+    <p style="color: #475569; margin: 0;">Review client cancellation requests for discussion and approve or decline new sitter applications.</p>
+</div>
+
+@if (!string.IsNullOrEmpty(ActionMessage))
+{
+    <div class="alert alert-success rounded-3">@ActionMessage</div>
+}
+
+<!-- 1. CLIENT CANCELLATION REQUESTS -->
+<div class="p-4 mb-4 bg-white rounded-4 border shadow-sm" style="border-left: 5px solid #dc2626 !important;">
+    <h4 class="fw-bold mb-1" style="color: #0f172a;">⚠️ Client Cancellation Requests (@CancellationRequests.Count)</h4>
+    <p class="text-muted small mb-3">Clients requested to cancel these sittings. Contact the client to discuss, then approve removal or keep the booking active.</p>
+
+    @if (!CancellationRequests.Any())
+    {
+        <div class="p-3 rounded-3 text-muted small" style="background-color: #f8fafc;">
+            No pending client cancellation requests right now.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var booking in CancellationRequests)
+            {
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3" style="background-color: #fef2f2; border: 1px solid #fecaca;">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h6 class="fw-bold mb-0">@booking.CustomerName → Sitter: @booking.Sitter.Name</h6>
+                                <small class="text-muted">📞 @booking.CustomerPhone • 📧 @booking.CustomerEmail</small>
+                            </div>
+                            <span class="badge bg-danger">Discuss Cancellation</span>
+                        </div>
+                        <div class="small mt-2 mb-2" style="color: #334155;">
+                            <div><strong>Booking:</strong> @booking.SittingType (@booking.StayType) • <strong>Dates:</strong> @booking.ScheduledDate</div>
+                            <div><strong>Total:</strong> R @booking.TotalPrice.ToString("N2") (20% Deposit: R @booking.DepositAmount.ToString("N2"))</div>
+                            <div class="mt-1"><strong>Client Reason:</strong> "@booking.CancellationReason"</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-danger fw-semibold"
+                                    @onclick="() => ApproveCancellation(booking)">
+                                ✓ Approve Cancellation & Remove
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary fw-semibold"
+                                    @onclick="() => KeepBooking(booking)">
+                                Keep Booking Active
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- 2. PENDING SITTER APPLICATIONS -->
+<div class="p-4 bg-white rounded-4 border shadow-sm" style="border-left: 5px solid #f59e0b !important;">
+    <h4 class="fw-bold mb-1" style="color: #0f172a;">🙋 Pending Sitter Applications (@PendingSitterApplicants.Count)</h4>
+    <p class="text-muted small mb-3">Applicants who accepted the Sitter License Agreement and requested to become a NestWatch sitter.</p>
+
+    @if (!PendingSitterApplicants.Any())
+    {
+        <div class="p-3 rounded-3 text-muted small" style="background-color: #f8fafc;">
+            No pending sitter applications right now.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var applicant in PendingSitterApplicants)
+            {
+                <div class="col-md-6">
+                    <div class="p-3 rounded-3" style="background-color: #fffbeb; border: 1px solid #fde68a;">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <div>
+                                <h6 class="fw-bold mb-0">@applicant.FullName (Age @applicant.AppliedSitterAge)</h6>
+                                <small class="text-muted">📍 @applicant.Location • 📧 @applicant.Email • 📞 @applicant.PhoneNumber</small>
+                            </div>
+                            <span class="badge bg-success">Agreement Signed</span>
+                        </div>
+                        <div class="my-2 d-flex flex-wrap gap-1">
+                            @foreach (var t in applicant.AppliedSittingTypes)
+                            {
+                                <span class="badge" style="background-color: #ccfbf1; color: #0f766e;">@t</span>
+                            }
+                        </div>
+                        <p class="small mb-3" style="color: #334155;">@applicant.AppliedSitterBio</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-success fw-semibold" @onclick="() => ApproveSitter(applicant)">
+                                ✓ Approve & Activate Sitter Profile
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => DeclineSitter(applicant)">
+                                Decline
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string? ActionMessage;
+
+    private List<SittingBooking> CancellationRequests => NestWatchStore.Bookings
+        .Where(b => !b.IsCompleted && b.CancellationRequested)
+        .ToList();
+
+    private List<UserAccount> PendingSitterApplicants => UserAccount.RegisteredUsers
+        .Where(u => u.HasPendingSitterRequest && !u.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn || !Session.CurrentRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        UserAccount.ReloadFromDisk();
+    }
+
+    private void ApproveCancellation(SittingBooking booking)
+    {
+        NestWatchStore.ResolveCancellation(booking.Id, true);
+        ActionMessage = $"Cancelled and removed booking for {booking.CustomerName}.";
+    }
+
+    private void KeepBooking(SittingBooking booking)
+    {
+        NestWatchStore.ResolveCancellation(booking.Id, false);
+        ActionMessage = $"Kept booking for {booking.CustomerName} active.";
+    }
+
+    private void ApproveSitter(UserAccount applicant)
+    {
+        var profile = NestWatchStore.EnsureSitterProfileForUser(applicant);
+        UserAccount.UpdateUserRole(applicant.Id, "Sitter", profile.Id);
+        Session.SyncCurrentUserFromDisk();
+        ActionMessage = $"Approved {applicant.FullName} as a Sitter and activated their profile.";
+    }
+
+    private void DeclineSitter(UserAccount applicant)
+    {
+        UserAccount.DismissSitterApplication(applicant.Id);
+        ActionMessage = $"Declined sitter application from {applicant.FullName}.";
+    }
+}

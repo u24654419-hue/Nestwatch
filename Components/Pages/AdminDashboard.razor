@@ -1,0 +1,202 @@
+@page "/admin-dashboard"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+
+<PageTitle>Admin Overview — NestWatch</PageTitle>
+
+<div class="mb-4">
+    <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Admin Overview</h1>
+    <p style="color: #475569; margin: 0;">Track live sittings on the master calendar or jump to Sitters & Messages, Requests, or Users.</p>
+</div>
+
+<!-- SUMMARY CARDS WITH DIRECT LINKS TO ADMIN TABS -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a href="/admin-sitters" class="text-decoration-none">
+            <div class="p-3 bg-white rounded-4 border shadow-sm h-100">
+                <small class="text-muted fw-semibold text-uppercase">Sitters & Chats</small>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #0f766e;">@NestWatchStore.Sitters.Count</div>
+                <small style="color: #0f766e; font-weight: 600;">Inspect messages →</small>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="p-3 bg-white rounded-4 border shadow-sm h-100">
+            <small class="text-muted fw-semibold text-uppercase">Current Sittings</small>
+            <div style="font-size: 1.8rem; font-weight: 800; color: #b45309;">@ActiveBookings.Count</div>
+            <small class="text-muted">Active on calendar</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="/admin-requests" class="text-decoration-none">
+            <div class="p-3 bg-white rounded-4 border shadow-sm h-100">
+                <small class="text-muted fw-semibold text-uppercase">Pending Requests</small>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #dc2626;">@TotalActionRequests</div>
+                <small style="color: #dc2626; font-weight: 600;">Review requests →</small>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a href="/admin-users" class="text-decoration-none">
+            <div class="p-3 bg-white rounded-4 border shadow-sm h-100">
+                <small class="text-muted fw-semibold text-uppercase">Registered Users</small>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #0f172a;">@UserAccount.RegisteredUsers.Count</div>
+                <small style="color: #0f766e; font-weight: 600;">Manage roles →</small>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- MASTER CALENDAR OF ALL CURRENT SITTINGS -->
+<div class="p-4 bg-white rounded-4 border shadow-sm">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h4 class="fw-bold mb-0" style="color: #0f172a;">📅 Master Calendar — All Current Sittings</h4>
+            <small class="text-muted">Click any booking badge to inspect customer details, stay scenario, and pricing.</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-secondary" @onclick="() => CalendarMonth = CalendarMonth.AddMonths(-1)">← Prev</button>
+            <button class="btn btn-sm btn-outline-secondary" @onclick="() => CalendarMonth = new DateOnly(Today.Year, Today.Month, 1)">Today</button>
+            <span class="fw-bold px-2">@CalendarMonth.ToString("MMMM yyyy")</span>
+            <button class="btn btn-sm btn-outline-secondary" @onclick="() => CalendarMonth = CalendarMonth.AddMonths(1)">Next →</button>
+        </div>
+    </div>
+
+    @if (InspectedBooking is not null)
+    {
+        <div class="p-3 mb-3 rounded-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
+             style="background-color: #f0fdfa; border: 1px solid #99f6e4;">
+            <div style="font-size: 0.9rem;">
+                <strong>@InspectedBooking.SittingType (@InspectedBooking.StayType)</strong> • Sitter: <strong>@InspectedBooking.Sitter.Name</strong>
+                | Client: <strong>@InspectedBooking.CustomerName</strong> (@InspectedBooking.CustomerPhone, @InspectedBooking.CustomerLocation)
+                | Dates: <strong>@InspectedBooking.ScheduledDate</strong>
+                | Total: <strong>R @InspectedBooking.TotalPrice.ToString("N2")</strong> (20% Deposit: R @InspectedBooking.DepositAmount.ToString("N2"))
+                <div class="text-muted small mt-1">Distance: @InspectedBooking.DistanceOption • Food: Discussed between Sitter & Customer • Notes: @InspectedBooking.Notes</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/admin-sitters?SitterId=@InspectedBooking.SitterId" class="btn btn-sm btn-outline-primary fw-semibold">
+                    💬 View Sitter Chat
+                </a>
+                <button class="btn btn-sm btn-success fw-semibold" @onclick="() => { NestWatchStore.CompleteBooking(InspectedBooking.Id); InspectedBooking = null; }">
+                    ✓ Mark Completed
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="() => InspectedBooking = null">Close</button>
+            </div>
+        </div>
+    }
+
+    <div class="nw-calendar-grid">
+        @foreach (var dayName in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+        {
+            <div class="nw-cal-header">@dayName</div>
+        }
+
+        @for (int blank = 0; blank < StartDayOffset; blank++)
+        {
+            <div class="nw-cal-cell nw-cal-empty"></div>
+        }
+
+        @for (int day = 1; day <= DaysInMonth; day++)
+        {
+            var currentDate = new DateOnly(CalendarMonth.Year, CalendarMonth.Month, day);
+            var dayBookings = ActiveBookings
+                .Where(b => currentDate >= b.StartDate && currentDate <= b.EndDate)
+                .ToList();
+
+            <div class="nw-cal-cell @(currentDate == Today ? "nw-cal-today" : "")">
+                <div class="nw-cal-day-num">@day</div>
+                @foreach (var booking in dayBookings)
+                {
+                    <div class="nw-cal-pill"
+                         style="cursor: pointer; @(booking.CancellationRequested ? "background-color: #dc2626;" : "")"
+                         @onclick="() => InspectedBooking = booking"
+                         title="Click to inspect @booking.Sitter.Name sitting for @booking.CustomerName">
+                        <strong>@booking.Sitter.Name.Split(' ')[0]</strong> • @booking.SittingType.Replace(" Sitting", "")
+                        <div style="font-size: 0.68rem; opacity: 0.92;">Client: @booking.CustomerName</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly CalendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private SittingBooking? InspectedBooking;
+
+    private List<SittingBooking> ActiveBookings => NestWatchStore.Bookings.Where(b => !b.IsCompleted).ToList();
+
+    private int TotalActionRequests =>
+        ActiveBookings.Count(b => b.CancellationRequested) +
+        UserAccount.RegisteredUsers.Count(u => u.HasPendingSitterRequest && !u.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase));
+
+    private int DaysInMonth => DateTime.DaysInMonth(CalendarMonth.Year, CalendarMonth.Month);
+    private int StartDayOffset => (int)CalendarMonth.DayOfWeek;
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn || !Session.CurrentRole.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        UserAccount.ReloadFromDisk();
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+    }
+}
+
+<style>
+    .nw-calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+
+    .nw-cal-header {
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.82rem;
+        color: #475569;
+        padding: 0.4rem 0;
+        background-color: #f1f5f9;
+        border-radius: 8px;
+    }
+
+    .nw-cal-cell {
+        min-height: 92px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 6px;
+        background-color: #ffffff;
+    }
+
+    .nw-cal-empty {
+        background-color: #f8fafc;
+        border-color: transparent;
+    }
+
+    .nw-cal-today {
+        border: 2px solid #0f766e;
+        background-color: #f0fdfa;
+    }
+
+    .nw-cal-day-num {
+        font-weight: 700;
+        font-size: 0.82rem;
+        color: #334155;
+        margin-bottom: 4px;
+    }
+
+    .nw-cal-pill {
+        background-color: #0f766e;
+        color: #ffffff;
+        font-size: 0.72rem;
+        padding: 3px 6px;
+        border-radius: 6px;
+        margin-bottom: 3px;
+        line-height: 1.25;
+    }
+</style>

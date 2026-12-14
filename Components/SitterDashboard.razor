@@ -1,0 +1,649 @@
+@page "/sitter-dashboard"
+@rendermode InteractiveServer
+@using System.Text.Json
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+@inject IJSRuntime JS
+
+<PageTitle>Sitter Portal — NestWatch</PageTitle>
+
+@if (MyProfile is not null)
+{
+    <!-- SITTER PROFILE BANNER -->
+    <div class="p-4 mb-4 bg-white rounded-4 border shadow-sm d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <img src="@MyProfile.PhotoUrl" alt="@MyProfile.Name" style="width: 78px; height: 78px; border-radius: 18px; object-fit: cover;" />
+            <div>
+                <span class="badge mb-1" style="background-color: #ccfbf1; color: #0f766e;">Active Sitter Profile</span>
+                <h2 class="fw-bold mb-1" style="color: #0f172a;">@MyProfile.Name, @MyProfile.Age</h2>
+                <div style="font-size: 0.92rem; color: #475569;">
+                    <strong style="color: #d97706;">★ @MyProfile.Rating.ToString("0.0")</strong> (@MyProfile.ReviewCount reviews) • 📍 @MyProfile.Location
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-3">
+            <div class="text-center px-3 py-2 rounded-3" style="background-color: #f8fafc;">
+                <div class="fw-bold fs-4" style="color: #0f766e;">@MyActiveBookings.Count</div>
+                <small class="text-muted">Upcoming Sittings</small>
+            </div>
+            <div class="text-center px-3 py-2 rounded-3" style="background-color: #f8fafc;">
+                <div class="fw-bold fs-4" style="color: #4338ca;">@MyPastBookings.Count</div>
+                <small class="text-muted">Completed</small>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div id="nw-status-banner" class="alert @(IsErrorMessage ? "alert-danger" : "alert-success") rounded-3 mb-4">
+            @StatusMessage
+        </div>
+    }
+
+    <!-- AVAILABILITY DATE SELECTOR & SELECTED UPCOMING DATES -->
+    <div class="p-4 mb-4 bg-white rounded-4 border shadow-sm">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-0" style="color: #0f172a;">🗓️ Set My Available Dates</h4>
+                <small class="text-muted">Click dates on the calendar to mark yourself available. Dates already booked by a customer are locked.</small>
+            </div>
+            <button type="button" class="btn text-white fw-semibold px-3" style="background-color: #0f766e;" @onclick="SaveAvailableDates">
+                Save Available Dates (@SelectedDates.Count)
+            </button>
+        </div>
+
+        <div class="row g-4">
+            <!-- Interactive Availability Calendar Picker -->
+            <div class="col-lg-7">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => AvailabilityMonth = AvailabilityMonth.AddMonths(-1)">← Prev</button>
+                    <span class="fw-bold">@AvailabilityMonth.ToString("MMMM yyyy")</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => AvailabilityMonth = AvailabilityMonth.AddMonths(1)">Next →</button>
+                </div>
+
+                <div class="nw-sitter-cal-grid">
+                    @foreach (var dayName in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+                    {
+                        <div class="nw-sitter-cal-header">@dayName</div>
+                    }
+
+                    @for (int blank = 0; blank < AvailabilityStartOffset; blank++)
+                    {
+                        <div class="nw-sitter-cal-cell nw-sitter-cal-empty" style="min-height: 54px;"></div>
+                    }
+
+                    @for (int day = 1; day <= AvailabilityDaysInMonth; day++)
+                    {
+                        var date = new DateOnly(AvailabilityMonth.Year, AvailabilityMonth.Month, day);
+                        bool isSelected = SelectedDates.Contains(date);
+                        bool isBooked = IsDateBookedByCustomer(date);
+                        bool isPast = date < Today;
+
+                        <button type="button"
+                                disabled="@(isPast || isBooked)"
+                                @onclick="() => ToggleAvailableDate(date)"
+                                class="btn p-1 text-center rounded-3 border @(isBooked ? "btn-warning" : isSelected ? "text-white" : "bg-white")"
+                                style="min-height: 54px; @(isSelected && !isBooked ? "background-color: #0f766e; border-color: #0f766e;" : "") @(isPast ? "opacity: 0.45;" : "")">
+                            <div class="fw-bold small">@day</div>
+                            @if (isBooked)
+                            {
+                                <div style="font-size: 0.65rem; font-weight: 700;">Booked</div>
+                            }
+                            else if (isSelected)
+                            {
+                                <div style="font-size: 0.65rem;">Open</div>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Selected Upcoming Dates Table -->
+            <div class="col-lg-5">
+                <div class="p-3 rounded-4 border h-100" style="background-color: #f8fafc;">
+                    <h6 class="fw-bold mb-2" style="color: #0f172a;">Selected Upcoming Dates</h6>
+                    @if (!SelectedDates.Any())
+                    {
+                        <p class="text-muted small mb-0">No available dates selected yet. Click dates on the calendar to add them.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive" style="max-height: 310px; overflow-y: auto;">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr class="text-muted" style="font-size: 0.8rem;">
+                                        <th>Date</th>
+                                        <th>Day</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var date in SelectedDates.OrderBy(d => d))
+                                    {
+                                        var isBooked = IsDateBookedByCustomer(date);
+                                        <tr>
+                                            <td class="fw-bold">@date.ToString("dd MMM yyyy")</td>
+                                            <td class="text-muted">@date.ToString("dddd")</td>
+                                            <td class="text-end">
+                                                @if (isBooked)
+                                                {
+                                                    <span class="badge" style="background-color: #fef3c7; color: #92400e;">
+                                                        Booked by Customer
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-link btn-sm text-danger text-decoration-none p-0"
+                                                            @onclick="() => RemoveAvailableDate(date)">
+                                                        Remove
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SITTER PROFILE EDITOR -->
+    <div class="p-4 mb-4 bg-white rounded-4 border shadow-sm">
+        <h4 class="fw-bold mb-1" style="color: #0f172a;">✏️ Edit My Sitter Profile</h4>
+        <small class="text-muted d-block mb-3">Keep your precise address and services updated so distance calculations for customers are accurate.</small>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">Precise Location (Street, Suburb, City, Postal Code)</label>
+                <div class="input-group">
+                    <input class="form-control" @bind="EditLocation" placeholder="e.g. 14 Marais St, Brooklyn, Pretoria, 0181" />
+                    <button type="button" class="btn btn-outline-secondary" @onclick="DetectSitterLocation" disabled="@IsDetectingLocation">
+                        @(IsDetectingLocation ? "Detecting..." : "📍 Detect Precise Location")
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">Services Offered</label>
+                <div class="d-flex flex-wrap gap-3 pt-1">
+                    @foreach (var service in AllSittingTypes)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="srv_@service.Replace(" ", "")"
+                                   checked="@EditSittingTypes.Contains(service)"
+                                   @onchange="(e) => ToggleServiceType(service, (bool)(e.Value ?? false))" />
+                            <label class="form-check-label small fw-semibold" for="srv_@service.Replace(" ", "")">@service</label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold small">About Me / Bio</label>
+                <textarea class="form-control" rows="2" @bind="EditBio" placeholder="Describe your experience with homes, children, or pets..."></textarea>
+            </div>
+
+            <div class="col-12">
+                <button type="button" class="btn text-white fw-semibold px-4" style="background-color: #0f766e;" @onclick="SaveProfileDetails">
+                    Save Profile Details
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PERSONAL SITTING CALENDAR -->
+    <div class="p-4 mb-4 bg-white rounded-4 border shadow-sm">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h4 class="fw-bold mb-0" style="color: #0f172a;">📅 My Individual Sitting Calendar</h4>
+                <small class="text-muted">Your scheduled sittings and customer dates.</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => CalendarMonth = CalendarMonth.AddMonths(-1)">← Prev</button>
+                <span class="fw-bold px-2">@CalendarMonth.ToString("MMMM yyyy")</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => CalendarMonth = CalendarMonth.AddMonths(1)">Next →</button>
+            </div>
+        </div>
+
+        <div class="nw-sitter-cal-grid">
+            @foreach (var dayName in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+            {
+                <div class="nw-sitter-cal-header">@dayName</div>
+            }
+
+            @for (int blank = 0; blank < StartDayOffset; blank++)
+            {
+                <div class="nw-sitter-cal-cell nw-sitter-cal-empty"></div>
+            }
+
+            @for (int day = 1; day <= DaysInMonth; day++)
+            {
+                var currentDate = new DateOnly(CalendarMonth.Year, CalendarMonth.Month, day);
+                var daySittings = MyBookings
+                    .Where(b => currentDate >= b.StartDate && currentDate <= b.EndDate)
+                    .ToList();
+
+                <div class="nw-sitter-cal-cell @(currentDate == Today ? "nw-sitter-cal-today" : "")">
+                    <div class="fw-bold small mb-1">@day</div>
+                    @foreach (var sitting in daySittings)
+                    {
+                        <div class="nw-sitter-cal-pill @(sitting.IsCompleted ? "bg-secondary" : "")">
+                            <strong>@sitting.CustomerName</strong>
+                            <div>@sitting.SittingType</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- CUSTOMERS UNDER MY PROFILE -->
+    <h4 class="fw-bold mb-3" style="color: #0f172a;">🏡 My Customers & Sitting Details</h4>
+    @if (!MyBookings.Any())
+    {
+        <div class="p-4 bg-white rounded-4 border text-center text-muted">
+            No customers have booked your profile yet.
+        </div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            @foreach (var booking in MyBookings)
+            {
+                var thread = NestWatchStore.GetMessagesForBooking(booking.Id);
+
+                <div class="col-md-6">
+                    <div class="p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="fw-bold mb-0">@booking.CustomerName</h5>
+                                <small class="text-muted">📍 @booking.CustomerLocation</small>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <span class="badge" style="background-color: #ccfbf1; color: #0f766e;">@booking.SittingType</span>
+                                    <span class="badge" style="background-color: #e0e7ff; color: #3730a3;">@booking.StayType</span>
+                                </div>
+                            </div>
+                            <span class="badge @(booking.IsCompleted ? "bg-secondary" : "bg-success")">
+                                @(booking.IsCompleted ? "Completed" : "Upcoming / Active")
+                            </span>
+                        </div>
+
+                        <div class="p-3 rounded-3 my-2" style="background-color: #f8fafc; font-size: 0.9rem;">
+                            <div class="mb-1"><strong>📅 Dates:</strong> @booking.ScheduledDate</div>
+                            <div class="mb-1"><strong>🚗 Distance:</strong> @booking.DistanceOption</div>
+                            <div class="mb-1"><strong>🍽️ Food / Meals:</strong> Discussed between Sitter & Customer</div>
+                            <div class="mb-1">
+                                <strong>💰 Booking Total:</strong> R @booking.TotalPrice.ToString("N2")
+                                <span class="text-muted">(20% Deposit: R @booking.DepositAmount.ToString("N2"))</span>
+                            </div>
+                            <div><strong>📝 Customer Notes:</strong> @booking.Notes</div>
+                        </div>
+
+                        <!-- IN-APP MESSAGE PANEL (NO NUMBERS ALLOWED) -->
+                        @if (ActiveChatBookingId == booking.Id)
+                        {
+                            <div class="p-3 rounded-3 mb-3" style="background-color: #f0fdfa; border: 1px solid #99f6e4;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong style="color: #0f766e; font-size: 0.9rem;">💬 Chat with @booking.CustomerName</strong>
+                                    <button type="button" class="btn btn-sm btn-link text-secondary p-0 text-decoration-none" @onclick="() => ActiveChatBookingId = null">Close</button>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Discuss food, arrival times, and instructions here. <strong>Do not enter any numbers.</strong>
+                                </div>
+
+                                <div class="p-2 rounded-3 bg-white mb-2" style="max-height: 170px; overflow-y: auto; border: 1px solid #e2e8f0;">
+                                    @if (!thread.Any())
+                                    {
+                                        <div class="text-muted small text-center py-2">No messages yet. Say hello to @booking.CustomerName!</div>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var msg in thread)
+                                        {
+                                            bool isMine = msg.SenderRole.Equals("Sitter", StringComparison.OrdinalIgnoreCase);
+                                            <div class="mb-2 @(isMine ? "text-end" : "text-start")">
+                                                <div class="d-inline-block px-2 py-1 rounded-3 text-start"
+                                                     style="max-width: 85%; font-size: 0.84rem; @(isMine ? "background-color: #0f766e; color: white;" : "background-color: #f1f5f9; color: #0f172a;")">
+                                                    <div style="font-size: 0.7rem; opacity: 0.85;">@msg.SenderName • @msg.SentAt.ToString("HH:mm")</div>
+                                                    <div>@msg.Content</div>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(ChatError))
+                                {
+                                    <div class="text-danger small fw-semibold mb-1">@ChatError</div>
+                                }
+
+                                <div class="input-group input-group-sm">
+                                    <input class="form-control" @bind="NewChatMessage" placeholder="Type message (no numbers allowed)..." />
+                                    <button type="button" class="btn text-white fw-semibold" style="background-color: #0f766e;" @onclick="() => SendMessage(booking.Id)">
+                                        Send
+                                    </button>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="mt-auto d-flex gap-2 flex-wrap">
+                            <button type="button"
+                                    class="btn btn-sm fw-semibold text-white"
+                                    style="background-color: #0f766e;"
+                                    @onclick="() => ToggleChat(booking.Id)">
+                                💬 Message Customer (@thread.Count)
+                            </button>
+
+                            @if (!booking.IsCompleted)
+                            {
+                                <button type="button"
+                                        class="btn btn-outline-success btn-sm fw-semibold"
+                                        @onclick="() => CompleteSitting(booking.Id)">
+                                    ✓ Mark Sitting Completed
+                                </button>
+                            }
+                        </div>
+
+                        @if (booking.IsCompleted && booking.UserRating is not null)
+                        {
+                            <div class="mt-2 p-2 px-3 rounded-3" style="background-color: #fefce8; color: #854d0e; font-size: 0.85rem;">
+                                <strong>Customer Rating:</strong> ★ @booking.UserRating / 5
+                                @if (!string.IsNullOrWhiteSpace(booking.UserReview))
+                                {
+                                    <span> — "@booking.UserReview"</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private static readonly string[] AllSittingTypes = { "House Sitting", "Child Sitting", "Dog Sitting" };
+
+    private DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly CalendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateOnly AvailabilityMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    private HashSet<DateOnly> SelectedDates = new();
+    private string EditLocation = "";
+    private string EditBio = "";
+    private double? EditLatitude;
+    private double? EditLongitude;
+    private HashSet<string> EditSittingTypes = new();
+    private bool IsDetectingLocation;
+
+    private string? StatusMessage;
+    private bool IsErrorMessage;
+
+    private int? ActiveChatBookingId;
+    private string NewChatMessage = "";
+    private string? ChatError;
+
+    private SitterProfile? MyProfile
+    {
+        get
+        {
+            var user = Session.CurrentUser;
+            if (user?.SitterProfileId is not null)
+            {
+                var byId = NestWatchStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
+                if (byId is not null) return byId;
+            }
+
+            if (user is not null)
+            {
+                var byName = NestWatchStore.Sitters.FirstOrDefault(s =>
+                    s.Name.Equals(user.FullName, StringComparison.OrdinalIgnoreCase));
+                if (byName is not null) return byName;
+            }
+
+            return NestWatchStore.Sitters.FirstOrDefault();
+        }
+    }
+
+    private List<SittingBooking> MyBookings => MyProfile is null
+        ? new()
+        : NestWatchStore.Bookings.Where(b => b.Sitter.Id == MyProfile.Id).OrderByDescending(b => b.Id).ToList();
+
+    private List<SittingBooking> MyActiveBookings => MyBookings.Where(b => !b.IsCompleted).ToList();
+    private List<SittingBooking> MyPastBookings => MyBookings.Where(b => b.IsCompleted).ToList();
+
+    private int DaysInMonth => DateTime.DaysInMonth(CalendarMonth.Year, CalendarMonth.Month);
+    private int StartDayOffset => (int)CalendarMonth.DayOfWeek;
+
+    private int AvailabilityDaysInMonth => DateTime.DaysInMonth(AvailabilityMonth.Year, AvailabilityMonth.Month);
+    private int AvailabilityStartOffset => (int)AvailabilityMonth.DayOfWeek;
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn || !Session.CurrentRole.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        UserAccount.ReloadFromDisk();
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+
+        if (MyProfile is not null)
+        {
+            SelectedDates = new HashSet<DateOnly>(MyProfile.AvailableDates);
+
+            // Ensure any active booked dates remain present in SelectedDates so they appear locked
+            foreach (var booking in MyActiveBookings)
+            {
+                for (var d = booking.StartDate; d <= booking.EndDate; d = d.AddDays(1))
+                {
+                    SelectedDates.Add(d);
+                }
+            }
+
+            EditLocation = MyProfile.Location;
+            EditBio = MyProfile.Bio;
+            EditLatitude = MyProfile.Latitude;
+            EditLongitude = MyProfile.Longitude;
+            EditSittingTypes = new HashSet<string>(MyProfile.SittingTypes);
+        }
+    }
+
+    private bool IsDateBookedByCustomer(DateOnly date)
+    {
+        if (MyProfile is null) return false;
+
+        return NestWatchStore.Bookings.Any(b =>
+            b.Sitter.Id == MyProfile.Id &&
+            !b.IsCompleted &&
+            date >= b.StartDate &&
+            date <= b.EndDate);
+    }
+
+    private void ToggleAvailableDate(DateOnly date)
+    {
+        // Prevent unselecting a date already chosen by a customer
+        if (IsDateBookedByCustomer(date))
+            return;
+
+        if (!SelectedDates.Add(date))
+        {
+            SelectedDates.Remove(date);
+        }
+    }
+
+    private void RemoveAvailableDate(DateOnly date)
+    {
+        // Prevent removing a date already chosen by a customer
+        if (IsDateBookedByCustomer(date))
+            return;
+
+        SelectedDates.Remove(date);
+        SaveAvailableDates();
+    }
+
+    private void SaveAvailableDates()
+    {
+        if (MyProfile is null) return;
+
+        MyProfile.AvailableDates = SelectedDates.OrderBy(d => d).ToList();
+        NestWatchStore.SaveSitters();
+
+        IsErrorMessage = false;
+        StatusMessage = "Your available dates have been updated.";
+    }
+
+    private void ToggleServiceType(string service, bool isChecked)
+    {
+        if (isChecked)
+            EditSittingTypes.Add(service);
+        else
+            EditSittingTypes.Remove(service);
+    }
+
+    private async Task DetectSitterLocation()
+    {
+        IsDetectingLocation = true;
+        try
+        {
+            var result = await JS.InvokeAsync<JsonElement>("nestWatchGeo.getPreciseLocation");
+            if (result.ValueKind == JsonValueKind.Object)
+            {
+                if (result.TryGetProperty("location", out var locProp))
+                    EditLocation = locProp.GetString() ?? EditLocation;
+                if (result.TryGetProperty("latitude", out var latProp) && latProp.ValueKind == JsonValueKind.Number)
+                    EditLatitude = latProp.GetDouble();
+                if (result.TryGetProperty("longitude", out var lonProp) && lonProp.ValueKind == JsonValueKind.Number)
+                    EditLongitude = lonProp.GetDouble();
+            }
+            else if (result.ValueKind == JsonValueKind.String)
+            {
+                EditLocation = result.GetString() ?? EditLocation;
+            }
+        }
+        catch
+        {
+            try
+            {
+                var fallback = await JS.InvokeAsync<string>("nestWatchGeo.getNearbyLocation");
+                if (!string.IsNullOrWhiteSpace(fallback))
+                    EditLocation = fallback;
+            }
+            catch
+            {
+                IsErrorMessage = true;
+                StatusMessage = "Could not detect GPS location automatically. Please type your full address manually.";
+            }
+        }
+        finally
+        {
+            IsDetectingLocation = false;
+        }
+    }
+
+    private void SaveProfileDetails()
+    {
+        if (MyProfile is null) return;
+
+        if (!EditSittingTypes.Any())
+        {
+            IsErrorMessage = true;
+            StatusMessage = "Please select at least one sitting service type.";
+            return;
+        }
+
+        MyProfile.Location = string.IsNullOrWhiteSpace(EditLocation) ? MyProfile.Location : EditLocation.Trim();
+        MyProfile.Bio = EditBio.Trim();
+        MyProfile.Latitude = EditLatitude;
+        MyProfile.Longitude = EditLongitude;
+        MyProfile.SittingTypes = EditSittingTypes.ToList();
+
+        NestWatchStore.SaveSitters();
+
+        IsErrorMessage = false;
+        StatusMessage = "Your sitter profile details have been saved.";
+    }
+
+    private void ToggleChat(int bookingId)
+    {
+        ChatError = null;
+        NewChatMessage = "";
+        ActiveChatBookingId = ActiveChatBookingId == bookingId ? null : bookingId;
+    }
+
+    private void SendMessage(int bookingId)
+    {
+        if (MyProfile is null) return;
+
+        var err = NestWatchStore.SendBookingMessage(bookingId, "Sitter", MyProfile.Name, NewChatMessage);
+        if (!string.IsNullOrEmpty(err))
+        {
+            ChatError = err;
+            return;
+        }
+
+        ChatError = null;
+        NewChatMessage = "";
+    }
+
+    private void CompleteSitting(int bookingId)
+    {
+        NestWatchStore.CompleteBooking(bookingId);
+        IsErrorMessage = false;
+        StatusMessage = "Sitting marked as completed.";
+    }
+}
+
+<style>
+    .nw-sitter-cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+
+    .nw-sitter-cal-header {
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.82rem;
+        color: #475569;
+        padding: 0.4rem 0;
+        background-color: #f1f5f9;
+        border-radius: 8px;
+    }
+
+    .nw-sitter-cal-cell {
+        min-height: 88px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 6px;
+        background-color: #ffffff;
+    }
+
+    .nw-sitter-cal-empty {
+        background-color: #f8fafc;
+        border-color: transparent;
+    }
+
+    .nw-sitter-cal-today {
+        border: 2px solid #0f766e;
+        background-color: #f0fdfa;
+    }
+
+    .nw-sitter-cal-pill {
+        background-color: #1d4ed8;
+        color: #ffffff;
+        font-size: 0.72rem;
+        padding: 3px 6px;
+        border-radius: 6px;
+        margin-bottom: 3px;
+        line-height: 1.25;
+    }
+</style>

@@ -1,0 +1,129 @@
+@page "/register"
+@rendermode InteractiveServer
+@layout WelcomeLayout
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Create Account — NestWatch</PageTitle>
+
+<div class="auth-card">
+    <div style="text-align: center;">
+        <div class="brand-badge">NestWatch</div>
+        <h2 style="margin: 0 0 0.4rem 0; color: #0f172a;">Create your account</h2>
+        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Book trusted house, child, and dog sitting.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="alert-error">@ErrorMessage</div>
+    }
+
+    <EditForm Model="NewAccount" OnValidSubmit="HandleRegister">
+        <DataAnnotationsValidator />
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <InputText @bind-Value="NewAccount.FullName" class="form-input" placeholder="Enter your full name" />
+            <ValidationMessage For="() => NewAccount.FullName" />
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <InputText @bind-Value="NewAccount.Email" class="form-input" placeholder="you@example.com" />
+            <ValidationMessage For="() => NewAccount.Email" />
+        </div>
+
+        <div class="form-group">
+            <label>Phone Number</label>
+            <InputText @bind-Value="NewAccount.PhoneNumber" class="form-input" placeholder="Enter your phone number" />
+            <ValidationMessage For="() => NewAccount.PhoneNumber" />
+        </div>
+
+        <div class="form-group">
+            <label>Precise Location (Street, Suburb, City, Postal Code)</label>
+            <div class="location-row">
+                <InputText @bind-Value="NewAccount.Location" class="form-input" placeholder="e.g. 142 Jan Shoba St, Brooklyn, Pretoria, 0181" />
+                <button type="button" class="btn-detect" @onclick="DetectLocation" disabled="@IsDetectingLocation">
+                    @(IsDetectingLocation ? "Locating..." : "📍 Detect")
+                </button>
+            </div>
+            @if (!string.IsNullOrEmpty(LocationStatus))
+            {
+                <span style="font-size: 0.8rem; color: #0f766e; display: block; margin-top: 0.3rem;">@LocationStatus</span>
+            }
+            <ValidationMessage For="() => NewAccount.Location" />
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <InputText @bind-Value="NewAccount.Password" type="password" class="form-input" placeholder="At least 6 characters" />
+            <ValidationMessage For="() => NewAccount.Password" />
+        </div>
+
+        <button type="submit" class="btn-primary" style="margin-top: 0.5rem;">Create Account</button>
+    </EditForm>
+
+    <div class="auth-footer">
+        Already have an account? <a href="/login">Log in</a> · <a href="/">Home</a>
+    </div>
+</div>
+
+@code {
+    private UserAccount NewAccount { get; set; } = new();
+    private string? ErrorMessage;
+    private string? LocationStatus;
+    private bool IsDetectingLocation;
+
+    private sealed class DetailedLocationResult
+    {
+        public string Address { get; set; } = string.Empty;
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        UserAccount.ReloadFromDisk();
+    }
+
+    private async Task DetectLocation()
+    {
+        IsDetectingLocation = true;
+        LocationStatus = null;
+        ErrorMessage = null;
+
+        try
+        {
+            var detected = await JS.InvokeAsync<DetailedLocationResult>("nestWatchGeo.getDetailedLocation");
+            NewAccount.Location = detected.Address;
+            NewAccount.Latitude = detected.Latitude;
+            NewAccount.Longitude = detected.Longitude;
+            LocationStatus = $"Precise location detected: {detected.Address}";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsDetectingLocation = false;
+        }
+    }
+
+    private void HandleRegister()
+    {
+        UserAccount.ReloadFromDisk();
+
+        bool emailExists = UserAccount.RegisteredUsers
+            .Any(u => u.Email.Equals(NewAccount.Email.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (emailExists)
+        {
+            ErrorMessage = "An account with this email already exists.";
+            return;
+        }
+
+        UserAccount.AddUser(NewAccount);
+        Navigation.NavigateTo("/login?created=true");
+    }
+}

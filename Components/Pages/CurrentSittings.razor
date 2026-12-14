@@ -1,0 +1,235 @@
+@page "/current-sittings"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+
+<PageTitle>Current Sittings — NestWatch</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">Current Sittings</h1>
+        <p style="color: #475569; margin: 0;">Details, pricing, messaging, and cancellation requests for your active sittings.</p>
+    </div>
+    <a href="/request-sitting" class="btn text-white fw-semibold" style="background-color: #0f766e; border-radius: 10px;">
+        + Book Another Sitter
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(StatusMessage))
+{
+    <div class="alert alert-info rounded-3">@StatusMessage</div>
+}
+
+@{
+    var activeBookings = MyBookings.Where(b => !b.IsCompleted).ToList();
+}
+
+@if (!activeBookings.Any())
+{
+    <div class="p-5 text-center bg-white rounded-4 border shadow-sm">
+        <h5>No current sittings yet</h5>
+        <p class="text-muted">Head over to Request Sitting to pick a sitter and view pricing.</p>
+        <a href="/request-sitting" class="btn text-white" style="background-color: #0f766e;">Browse Sitters</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in activeBookings)
+        {
+            var thread = NestWatchStore.GetMessagesForBooking(item.Id);
+
+            <div class="col-md-6">
+                <div class="p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="@item.Sitter.PhotoUrl" alt="@item.Sitter.Name" style="width: 76px; height: 76px; border-radius: 16px;" />
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h5 class="fw-bold mb-1">@item.Sitter.Name, @item.Sitter.Age</h5>
+                                @if (item.CancellationRequested)
+                                {
+                                    <span class="badge bg-warning text-dark">Cancellation Sent to Admin</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                            </div>
+                            <div style="color: #d97706; font-weight: 700; font-size: 0.9rem;">★ @item.Sitter.Rating.ToString("0.0")</div>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <span class="badge" style="background-color: #ccfbf1; color: #0f766e;">@item.SittingType</span>
+                                <span class="badge" style="background-color: #e0e7ff; color: #3730a3;">@item.StayType</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 mb-3" style="background-color: #f8fafc; font-size: 0.9rem;">
+                        <div class="mb-1"><strong>📍 Sitter Location:</strong> @item.Sitter.Location</div>
+                        <div class="mb-1"><strong>📅 Scheduled Date:</strong> @item.ScheduledDate</div>
+                        <div class="mb-1"><strong>🚗 Distance:</strong> @item.DistanceOption</div>
+                        <div class="mb-1"><strong>🍽️ Food / Meals:</strong> Discussed between Sitter & Customer</div>
+                        <div class="mb-1">
+                            <strong>💰 Total:</strong> R @item.TotalPrice.ToString("N2")
+                            <span class="text-muted fw-semibold">(20% Deposit: R @item.DepositAmount.ToString("N2"))</span>
+                        </div>
+                        <div><strong>📝 Instructions:</strong> @item.Notes</div>
+                    </div>
+
+                    <!-- IN-APP MESSAGE PANEL (NO NUMBERS ALLOWED) -->
+                    @if (ActiveChatBookingId == item.Id)
+                    {
+                        <div class="p-3 rounded-3 mb-3" style="background-color: #f0fdfa; border: 1px solid #99f6e4;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong style="color: #0f766e; font-size: 0.9rem;">💬 Chat with @item.Sitter.Name</strong>
+                                <button class="btn btn-sm btn-link text-secondary p-0 text-decoration-none" @onclick="() => ActiveChatBookingId = null">Close</button>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                Discuss food, arrival times, and instructions here. <strong>Do not enter any numbers.</strong>
+                            </div>
+
+                            <div class="p-2 rounded-3 bg-white mb-2" style="max-height: 170px; overflow-y: auto; border: 1px solid #e2e8f0;">
+                                @if (!thread.Any())
+                                {
+                                    <div class="text-muted small text-center py-2">No messages yet. Say hello to @item.Sitter.Name!</div>
+                                }
+                                else
+                                {
+                                    @foreach (var msg in thread)
+                                    {
+                                        bool isMine = msg.SenderRole == "Customer";
+                                        <div class="mb-2 @(isMine ? "text-end" : "text-start")">
+                                            <div class="d-inline-block px-2 py-1 rounded-3 text-start"
+                                                 style="max-width: 85%; font-size: 0.84rem; @(isMine ? "background-color: #0f766e; color: white;" : "background-color: #f1f5f9; color: #0f172a;")">
+                                                <div style="font-size: 0.7rem; opacity: 0.85;">@msg.SenderName • @msg.SentAt.ToString("HH:mm")</div>
+                                                <div>@msg.Content</div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(ChatError))
+                            {
+                                <div class="text-danger small fw-semibold mb-1">@ChatError</div>
+                            }
+
+                            <div class="input-group input-group-sm">
+                                <input class="form-control" @bind="NewChatMessage" placeholder="Type message (no numbers allowed)..." />
+                                <button class="btn text-white fw-semibold" style="background-color: #0f766e;" @onclick="() => SendMessage(item.Id)">
+                                    Send
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    @if (item.CancellationRequested)
+                    {
+                        <div class="p-3 rounded-3 mb-3 small" style="background-color: #fffbeb; border: 1px solid #fde68a; color: #92400e;">
+                            <strong>Pending Admin Discussion:</strong> Your cancellation request has been sent to the Admin. They will contact you to discuss this booking.
+                            @if (!string.IsNullOrWhiteSpace(item.CancellationReason))
+                            {
+                                <div class="mt-1"><em>Reason: "@item.CancellationReason"</em></div>
+                            }
+                        </div>
+                    }
+                    else if (CancellingBookingId == item.Id)
+                    {
+                        <div class="p-3 rounded-3 mb-3" style="background-color: #fef2f2; border: 1px solid #fecaca;">
+                            <label class="form-label fw-semibold small mb-1" style="color: #991b1b;">
+                                Reason for cancellation (sent to Admin for discussion):
+                            </label>
+                            <input class="form-control form-control-sm mb-2" @bind="CancellationReasonInput"
+                                   placeholder="Briefly explain what happened so the Admin can discuss with you..." />
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-danger fw-semibold" @onclick="() => SendCancellationToAdmin(item.Id)">
+                                    Send Cancellation to Admin
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => CancellingBookingId = null">
+                                    Keep Sitting
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mt-auto d-flex gap-2 flex-wrap">
+                        <button class="btn fw-semibold text-white"
+                                style="background-color: #0f766e;"
+                                @onclick="() => ToggleChat(item.Id)">
+                            💬 Message Sitter (@thread.Count)
+                        </button>
+                        <button class="btn btn-outline-success fw-semibold"
+                                @onclick="() => NestWatchStore.CompleteBooking(item.Id)">
+                            ✓ Mark Completed
+                        </button>
+                        @if (!item.CancellationRequested && CancellingBookingId != item.Id)
+                        {
+                            <button class="btn btn-outline-danger fw-semibold"
+                                    @onclick="() => StartCancellation(item.Id)">
+                                Request Cancellation
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private int? CancellingBookingId;
+    private string CancellationReasonInput = "";
+    private string? StatusMessage;
+
+    private int? ActiveChatBookingId;
+    private string NewChatMessage = "";
+    private string? ChatError;
+
+    private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
+        ? NestWatchStore.Bookings
+        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private void ToggleChat(int bookingId)
+    {
+        ChatError = null;
+        NewChatMessage = "";
+        ActiveChatBookingId = ActiveChatBookingId == bookingId ? null : bookingId;
+    }
+
+    private void SendMessage(int bookingId)
+    {
+        if (Session.CurrentUser is null) return;
+
+        var err = NestWatchStore.SendBookingMessage(bookingId, "Customer", Session.CurrentUser.FullName, NewChatMessage);
+        if (!string.IsNullOrEmpty(err))
+        {
+            ChatError = err;
+            return;
+        }
+
+        ChatError = null;
+        NewChatMessage = "";
+    }
+
+    private void StartCancellation(int bookingId)
+    {
+        CancellingBookingId = bookingId;
+        CancellationReasonInput = "";
+        StatusMessage = null;
+    }
+
+    private void SendCancellationToAdmin(int bookingId)
+    {
+        NestWatchStore.RequestCancellation(bookingId, CancellationReasonInput);
+        CancellingBookingId = null;
+        CancellationReasonInput = "";
+        StatusMessage = "Your cancellation request has been sent to the Admin for discussion.";
+    }
+}

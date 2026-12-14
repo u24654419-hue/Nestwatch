@@ -1,0 +1,108 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject UserSessionService Session
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main class="nw-main-wallpaper">
+        <div class="top-row px-4 d-flex justify-content-between align-items-center"
+             style="background-color: #ffffff; border-bottom: 1px solid #dbeafe;">
+            <span style="font-weight: 700; color: #1d4ed8;">NestWatch • House, Child & Dog Sitting</span>
+
+            @if (Session.CurrentUser is not null)
+            {
+                <div class="d-flex align-items-center gap-2" style="font-size: 0.88rem;">
+                    <span class="text-muted d-none d-sm-inline">📍 @Session.CurrentUser.Location</span>
+                    <span class="badge rounded-pill" style="background-color: #dbeafe; color: #1d4ed8; padding: 0.4rem 0.75rem;">
+                        @Session.CurrentUser.FullName (@Session.CurrentRole)
+                    </span>
+                </div>
+            }
+        </div>
+
+        <article class="content px-4 py-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Session.OnChange += HandleSessionChanged;
+    }
+
+    private void HandleSessionChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Session.OnChange -= HandleSessionChanged;
+    }
+}
+
+<style>
+    .nw-main-wallpaper {
+        min-height: 100vh;
+        background-color: #f4f8ff;
+        background-image:
+            radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.06) 0%, transparent 45%),
+            radial-gradient(circle at 88% 82%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='%233b82f6' opacity='0.12'%3E%3Cg transform='translate(58,54) rotate(-22)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-4' r='3.6'/%3E%3Ccircle cx='-3' cy='-8.5' r='3.6'/%3E%3Ccircle cx='3.5' cy='-8.5' r='3.6'/%3E%3Ccircle cx='9.5' cy='-4' r='3.6'/%3E%3C/g%3E%3Cg transform='translate(94,32) rotate(-14)'%3E%3Cellipse cx='0' cy='6' rx='8.5' ry='7'/%3E%3Ccircle cx='-8.5' cy='-4' r='3.4'/%3E%3Ccircle cx='-2.8' cy='-8' r='3.4'/%3E%3Ccircle cx='3.2' cy='-8' r='3.4'/%3E%3Ccircle cx='9' cy='-4' r='3.4'/%3E%3C/g%3E%3Cg transform='translate(178,162) rotate(18)'%3E%3Cpath d='M-6,-6 C-7,-12 6,-12 7,-5 C8,1 5,6 5,11 C5,16 -4,16 -4,11 C-4,6 -5,0 -6,-6 Z'/%3E%3Ccircle cx='-4.5' cy='-14' r='2.7'/%3E%3Ccircle cx='-1' cy='-15.5' r='2.1'/%3E%3Ccircle cx='2.2' cy='-15' r='1.9'/%3E%3Ccircle cx='5' cy='-13.8' r='1.7'/%3E%3Ccircle cx='7.2' cy='-12' r='1.5'/%3E%3C/g%3E%3Cg transform='translate(206,136) rotate(24)'%3E%3Cpath d='M-7,-5 C-6,-12 7,-12 6,-6 C5,0 4,6 4,11 C4,16 -5,16 -5,11 C-5,6 -8,1 -7,-5 Z'/%3E%3Ccircle cx='4.5' cy='-14' r='2.7'/%3E%3Ccircle cx='1' cy='-15.5' r='2.1'/%3E%3Ccircle cx='-2.2' cy='-15' r='1.9'/%3E%3Ccircle cx='-5' cy='-13.8' r='1.7'/%3E%3Ccircle cx='-7.2' cy='-12' r='1.5'/%3E%3C/g%3E%3Cg transform='translate(64,196) rotate(28) scale(0.78)'%3E%3Cellipse cx='0' cy='6' rx='9' ry='7.5'/%3E%3Ccircle cx='-9' cy='-4' r='3.6'/%3E%3Ccircle cx='-3' cy='-8.5' r='3.6'/%3E%3Ccircle cx='3.5' cy='-8.5' r='3.6'/%3E%3Ccircle cx='9.5' cy='-4' r='3.6'/%3E%3C/g%3E%3Cg transform='translate(192,52) rotate(-25) scale(0.8)'%3E%3Cpath d='M-6,-6 C-7,-12 6,-12 7,-5 C8,1 5,6 5,11 C5,16 -4,16 -4,11 C-4,6 -5,0 -6,-6 Z'/%3E%3Ccircle cx='-4.5' cy='-14' r='2.7'/%3E%3Ccircle cx='-1' cy='-15.5' r='2.1'/%3E%3Ccircle cx='2.2' cy='-15' r='1.9'/%3E%3Ccircle cx='5' cy='-13.8' r='1.7'/%3E%3Ccircle cx='7.2' cy='-12' r='1.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        background-repeat: no-repeat, no-repeat, repeat;
+        background-size: 100% 100%, 100% 100%, 260px 260px;
+    }
+
+    /* Blue buttons: force white text on blue background */
+    .nw-main-wallpaper [style*="background-color: #0f766e"] {
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+    }
+
+    /* Text-only accent labels (does not match background-color or border-color) */
+    .nw-main-wallpaper [style^="color: #0f766e"],
+    .nw-main-wallpaper [style*="; color: #0f766e"],
+    .nw-main-wallpaper [style*=";color: #0f766e"] {
+        color: #1d4ed8 !important;
+    }
+
+    .nw-main-wallpaper [style*="background-color: #ccfbf1"] {
+        background-color: #dbeafe !important;
+    }
+
+    .nw-main-wallpaper [style*="background-color: #f0fdfa"] {
+        background-color: #eff6ff !important;
+    }
+
+    .nw-main-wallpaper [style*="border: 1px solid #99f6e4"],
+    .nw-main-wallpaper [style*="border-color: #99f6e4"] {
+        border-color: #93c5fd !important;
+    }
+
+    .nw-main-wallpaper [style*="border: 2px solid #0f766e"],
+    .nw-main-wallpaper [style*="border-color: #0f766e"] {
+        border-color: #1d4ed8 !important;
+    }
+
+    .nw-main-wallpaper [style*="border-left: 5px solid #0f766e"] {
+        border-left: 5px solid #1d4ed8 !important;
+    }
+
+    .nw-main-wallpaper .nw-cal-today {
+        border: 2px solid #1d4ed8 !important;
+        background-color: #eff6ff !important;
+    }
+
+    .nw-main-wallpaper .nw-cal-pill {
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+    }
+</style>

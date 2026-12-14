@@ -1,0 +1,125 @@
+@page "/past-sittings"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+
+<PageTitle>Past Sittings — NestWatch</PageTitle>
+
+<div class="mb-4">
+    <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">Past Sittings</h1>
+    <p style="color: #475569; margin: 0;">Review completed sittings and rate your sitters.</p>
+</div>
+
+@{
+    var pastBookings = MyBookings.Where(b => b.IsCompleted).ToList();
+}
+
+@if (!pastBookings.Any())
+{
+    <div class="p-5 text-center bg-white rounded-4 border shadow-sm">
+        <h5>No past sittings yet</h5>
+        <p class="text-muted">Completed sittings will appear here so you can rate your sitter.</p>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in pastBookings)
+        {
+            <div class="col-md-6">
+                <div class="p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="@item.Sitter.PhotoUrl" alt="@item.Sitter.Name" style="width: 76px; height: 76px; border-radius: 16px;" />
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold mb-1">@item.Sitter.Name, @item.Sitter.Age</h5>
+                            <div style="color: #d97706; font-weight: 700; font-size: 0.9rem;">
+                                Overall Rating: ★ @item.Sitter.Rating.ToString("0.0") (@item.Sitter.ReviewCount)
+                            </div>
+                            <span class="badge mt-1" style="background-color: #e2e8f0; color: #334155;">@item.SittingType</span>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 0.9rem; color: #475569;" class="mb-3">
+                        <div><strong>📍 Location:</strong> @item.Sitter.Location</div>
+                        <div><strong>📅 Completed Date:</strong> @item.ScheduledDate</div>
+                    </div>
+
+                    @if (RatingBookingId == item.Id)
+                    {
+                        <div class="p-3 rounded-3 mb-2" style="background-color: #fffbeb; border: 1px solid #fde68a;">
+                            <label class="form-label fw-bold mb-1">Select Star Rating:</label>
+                            <div class="d-flex gap-2 mb-2">
+                                @for (int star = 1; star <= 5; star++)
+                                {
+                                    int currentStar = star;
+                                    <button type="button"
+                                            class="btn btn-sm @(SelectedStars >= currentStar ? "btn-warning" : "btn-outline-warning")"
+                                            @onclick="() => SelectedStars = currentStar">
+                                        ★ @currentStar
+                                    </button>
+                                }
+                            </div>
+                            <input class="form-control form-control-sm mb-2" @bind="ReviewText" placeholder="Write a quick comment (optional)..." />
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-warning fw-bold" @onclick="() => SubmitRating(item.Id)">Save Rating</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="() => RatingBookingId = null">Cancel</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-auto">
+                            @if (item.UserRating is not null)
+                            {
+                                <div class="p-2 px-3 mb-2 rounded-3" style="background-color: #fefce8; color: #854d0e; font-size: 0.88rem;">
+                                    <strong>Your Rating:</strong> @item.UserRating / 5 ★
+                                    @if (!string.IsNullOrWhiteSpace(item.UserReview))
+                                    {
+                                        <span> — "@item.UserReview"</span>
+                                    }
+                                </div>
+                            }
+
+                            <button class="btn w-100 fw-semibold"
+                                    style="background-color: #f59e0b; color: #ffffff; border-radius: 10px;"
+                                    @onclick="() => OpenRating(item)">
+                                ★ @(item.UserRating is null ? "Rate Sitter" : "Update Rating")
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private int? RatingBookingId;
+    private int SelectedStars = 5;
+    private string? ReviewText;
+
+    private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
+        ? NestWatchStore.Bookings
+        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private void OpenRating(SittingBooking booking)
+    {
+        RatingBookingId = booking.Id;
+        SelectedStars = booking.UserRating ?? 5;
+        ReviewText = booking.UserReview;
+    }
+
+    private void SubmitRating(int bookingId)
+    {
+        NestWatchStore.RateBooking(bookingId, SelectedStars, ReviewText);
+        RatingBookingId = null;
+    }
+}

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+.git/
+users.json
+sitters.json
+bookings.json

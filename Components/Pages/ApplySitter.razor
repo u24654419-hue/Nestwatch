@@ -1,0 +1,299 @@
+@page "/apply-sitter"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserSessionService Session
+@inject IJSRuntime JS
+
+<PageTitle>Request to be a Sitter — NestWatch</PageTitle>
+
+<div class="mb-4">
+    <a href="/dashboard" class="text-decoration-none fw-semibold" style="color: #0f766e;">← Back to Home</a>
+    <h1 style="font-weight: 800; color: #0f172a; margin-top: 0.4rem; margin-bottom: 0.25rem;">Request to be a Sitter</h1>
+    <p style="color: #475569; margin: 0;">Read the Sitter License Agreement and submit your profile details for Admin approval.</p>
+</div>
+
+@if (Session.CurrentUser is not null)
+{
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div id="sitter-status-alert" class="alert alert-success rounded-4 p-3 mb-4">
+            <strong>Application Submitted:</strong> @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div id="sitter-status-alert" class="alert alert-danger rounded-4 p-3 mb-4">@ErrorMessage</div>
+    }
+
+    @if (Session.CurrentUser.HasPendingSitterRequest)
+    {
+        <div class="p-4 bg-white rounded-4 border shadow-sm mb-4" style="border-left: 5px solid #0f766e !important;">
+            <span class="badge mb-2" style="background-color: #fef3c7; color: #92400e;">Pending Admin Review</span>
+            <h5 class="fw-bold mb-1">Your Sitter Application is Under Review</h5>
+            <p class="text-muted mb-2">
+                You have accepted the NestWatch Sitter License Agreement. Once the Admin approves your request, your login will switch to the Sitter Portal and your profile will appear to customers.
+            </p>
+            <div class="small text-secondary">
+                <strong>Age:</strong> @Session.CurrentUser.AppliedSitterAge •
+                <strong>Location:</strong> @Session.CurrentUser.Location •
+                <strong>Services:</strong> @string.Join(", ", Session.CurrentUser.AppliedSittingTypes)
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- SITTER LICENSE AGREEMENT -->
+        <div class="col-lg-6">
+            <div class="p-4 bg-white rounded-4 border shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-danger">Mandatory Legal Agreement</span>
+                </div>
+                <h4 class="fw-bold mb-3" style="color: #0f172a;">NestWatch Sitter License Agreement</h4>
+
+                <div class="p-3 rounded-3 mb-3"
+                     style="background-color: #f8fafc; border: 1px solid #cbd5e1; max-height: 360px; overflow-y: auto; font-size: 0.9rem; line-height: 1.55; color: #334155;">
+                    <p class="mb-2">
+                        <strong>1. Zero Admin Liability for Stolen, Lost, or Damaged Property:</strong>
+                        You expressly acknowledge and agree that <strong>the NestWatch Administrator ("Admin") and platform shall NOT be held liable, responsible, or accountable under any circumstances for anything stolen, missing, misplaced, or damaged</strong> at a client's property before, during, or after a sitting assignment. All personal, civil, and criminal responsibility rests solely with the individual Sitter.
+                    </p>
+                    <p class="mb-2">
+                        <strong>2. Agreement Party & Personal Responsibility:</strong>
+                        You acknowledge and agree that <strong>you are part of this NestWatch Agreement</strong> as a participating Sitter bound by its terms and standards. As part of this agreement, you are responsible for your own transport, personal safety, and professional conduct during all sitting assignments.
+                    </p>
+                    <p class="mb-2">
+                        <strong>3. Honesty, Keys, Alarm Codes & Privacy:</strong>
+                        You agree to treat every client's home, children, and pets with the highest standard of care and integrity. House keys, remote controls, gate codes, and alarm PINs must never be duplicated, shared, or retained after a booking ends.
+                    </p>
+                    <p class="mb-2">
+                        <strong>4. Admin Permission Required for Friends & Family:</strong>
+                        You must <strong>ask the Admin for permission</strong> regarding any friends or family members who can join you during a sitting. Unapproved visitors are not permitted, and you may never photograph or share private areas of a client's home or children on social media.
+                    </p>
+                    <p class="mb-2">
+                        <strong>5. Availability Accuracy & Punctuality:</strong>
+                        You agree to keep your Availability Date Table accurate and honor all confirmed bookings. Unexplained no-shows or misconduct will result in permanent removal from NestWatch.
+                    </p>
+                    <p class="mb-2">
+                        <strong>6. Payment Split Discussed with Admin:</strong>
+                        The payment split between the Sitter and the Admin is <strong>not a fixed percentage and will be discussed and agreed upon directly between the Sitter and the Admin</strong>.
+                    </p>
+                    <p class="mb-0">
+                        <strong>7. Strictly No Private Side-Agreements Behind the Admin's Back:</strong>
+                        You agree that <strong>you will NOT make private agreements, side-deals, or future sitting arrangements with any client or person behind the Admin's back</strong>, nor share personal contact numbers to bypass NestWatch. All repeat or future sittings with any client met through NestWatch must be arranged through the Admin.
+                    </p>
+                </div>
+
+                <div class="form-check p-3 rounded-3" style="background-color: #fef2f2; border: 1px solid #fecaca;">
+                    <input class="form-check-input ms-0 me-2" type="checkbox" id="sitterTermsCheck" @bind="AcceptedSitterAgreement" />
+                    <label class="form-check-label fw-semibold" for="sitterTermsCheck" style="font-size: 0.88rem; color: #991b1b;">
+                        I have read and agree to the Sitter License Agreement, including that the split is discussed with the Admin, no side-agreements may be made behind the Admin's back, and the Admin will NOT be held liable for anything stolen or missing.
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- SITTER PROFILE APPLICATION FORM -->
+        <div class="col-lg-6">
+            <div class="p-4 bg-white rounded-4 border shadow-sm h-100">
+                <h4 class="fw-bold mb-3" style="color: #0f172a;">Your Sitter Profile Details</h4>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Full Name</label>
+                    <input class="form-control" value="@Session.CurrentUser.FullName" disabled />
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label class="form-label fw-semibold">Your Age</label>
+                        <input type="number" class="form-control" min="18" max="85" @bind="Age" />
+                    </div>
+                    <div class="col-sm-8">
+                        <label class="form-label fw-semibold">Precise Location (Street, Suburb, City)</label>
+                        <div class="input-group">
+                            <input class="form-control" @bind="PreciseLocation" placeholder="Street, Suburb, City, Postal Code" />
+                            <button type="button" class="btn btn-outline-success fw-semibold" @onclick="DetectSitterLocation" disabled="@IsDetecting">
+                                @(IsDetecting ? "Locating..." : "📍 Detect")
+                            </button>
+                        </div>
+                        <small class="text-muted">Used to calculate your free 10 km travel radius.</small>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Types of Sitting You Offer</label>
+                    <div class="d-flex flex-wrap gap-3 p-3 rounded-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input me-1" @bind="OfferHouse" /> House Sitting
+                        </label>
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input me-1" @bind="OfferChild" /> Child Sitting
+                        </label>
+                        <label class="form-check-label">
+                            <input type="checkbox" class="form-check-input me-1" @bind="OfferDog" /> Dog Sitting
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Experience & Short Bio</label>
+                    <textarea class="form-control" rows="4" @bind="Bio"
+                              placeholder="Describe your experience with homes, children, or dogs, first-aid training, or references..."></textarea>
+                </div>
+
+                <button class="btn w-100 text-white fw-bold py-2"
+                        style="background-color: #0f766e; border-radius: 10px;"
+                        disabled="@(!AcceptedSitterAgreement)"
+                        @onclick="SubmitApplication">
+                    Submit Sitter Request
+                </button>
+                @if (!AcceptedSitterAgreement)
+                {
+                    <div class="text-muted small text-center mt-2">
+                        Please read and tick the Sitter License Agreement checkbox to submit.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int Age = 23;
+    private string PreciseLocation = "";
+    private double? DetectedLat;
+    private double? DetectedLon;
+    private bool IsDetecting;
+    private bool OfferHouse = true;
+    private bool OfferChild = true;
+    private bool OfferDog = true;
+    private string Bio = "";
+    private bool AcceptedSitterAgreement;
+    private string? StatusMessage;
+    private string? ErrorMessage;
+
+    private sealed class DetailedLocationResult
+    {
+        public string Address { get; set; } = string.Empty;
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        if (Session.CurrentRole.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+        {
+            Navigation.NavigateTo("/sitter-dashboard");
+            return;
+        }
+
+        if (Session.CurrentUser is not null)
+        {
+            PreciseLocation = Session.CurrentUser.Location;
+            DetectedLat = Session.CurrentUser.Latitude;
+            DetectedLon = Session.CurrentUser.Longitude;
+
+            if (Session.CurrentUser.HasPendingSitterRequest)
+            {
+                Age = Session.CurrentUser.AppliedSitterAge > 0 ? Session.CurrentUser.AppliedSitterAge : 23;
+                Bio = Session.CurrentUser.AppliedSitterBio;
+                OfferHouse = Session.CurrentUser.AppliedSittingTypes.Contains("House Sitting");
+                OfferChild = Session.CurrentUser.AppliedSittingTypes.Contains("Child Sitting");
+                OfferDog = Session.CurrentUser.AppliedSittingTypes.Contains("Dog Sitting");
+                AcceptedSitterAgreement = true;
+            }
+        }
+    }
+
+    private async Task DetectSitterLocation()
+    {
+        IsDetecting = true;
+        ErrorMessage = null;
+        try
+        {
+            var result = await JS.InvokeAsync<DetailedLocationResult>("nestWatchGeo.getDetailedLocation");
+            PreciseLocation = result.Address;
+            DetectedLat = result.Latitude;
+            DetectedLon = result.Longitude;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            await ScrollToAlertAsync();
+        }
+        finally
+        {
+            IsDetecting = false;
+        }
+    }
+
+    private async Task SubmitApplication()
+    {
+        if (Session.CurrentUser is null) return;
+
+        if (!AcceptedSitterAgreement)
+        {
+            ErrorMessage = "You must accept the Sitter License Agreement before submitting.";
+            await ScrollToAlertAsync();
+            return;
+        }
+
+        if (Age < 18 || Age > 85)
+        {
+            ErrorMessage = "Applicants must be at least 18 years old.";
+            await ScrollToAlertAsync();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PreciseLocation))
+        {
+            ErrorMessage = "Please enter or detect your precise street, suburb, and city.";
+            await ScrollToAlertAsync();
+            return;
+        }
+
+        var selectedTypes = new List<string>();
+        if (OfferHouse) selectedTypes.Add("House Sitting");
+        if (OfferChild) selectedTypes.Add("Child Sitting");
+        if (OfferDog) selectedTypes.Add("Dog Sitting");
+
+        if (!selectedTypes.Any())
+        {
+            ErrorMessage = "Please select at least one type of sitting you offer.";
+            await ScrollToAlertAsync();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Bio))
+        {
+            ErrorMessage = "Please enter a short bio describing your sitting experience.";
+            await ScrollToAlertAsync();
+            return;
+        }
+
+        ErrorMessage = null;
+        UserAccount.SubmitSitterApplication(
+            Session.CurrentUser.Id,
+            Age,
+            Bio,
+            selectedTypes,
+            PreciseLocation,
+            DetectedLat,
+            DetectedLon);
+        Session.SyncCurrentUserFromDisk();
+        StatusMessage = "Your request to become a sitter has been sent to the Admin for approval.";
+        await ScrollToAlertAsync();
+    }
+
+    private async Task ScrollToAlertAsync()
+    {
+        StateHasChanged();
+        await Task.Delay(50);
+        await JS.InvokeVoidAsync("nestWatchScrollToMessage", "sitter-status-alert");
+    }
+}
