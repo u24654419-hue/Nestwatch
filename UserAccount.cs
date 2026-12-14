@@ -53,7 +53,7 @@ public class UserAccount
     // "Admin", "Sitter", or "Customer"
     public string Role { get; set; } = "Customer";
 
-    // Links a "Sitter" login to their SitterProfile Id in sitters.json
+    // Links a "Sitter" login to their SitterProfile Id in sitters
     public int? SitterProfileId { get; set; }
 
     // Sitter application fields when a Customer clicks "Request to be a Sitter"
@@ -200,10 +200,13 @@ public class UserAccount
 
     private static void SaveUsersLocked()
     {
+        if (_cachedUsers is null) return;
+        var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
+
+        CloudDb.SaveJson("users", json);
+
         try
         {
-            if (_cachedUsers is null) return;
-            var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
             File.WriteAllText(FilePath, json);
         }
         catch
@@ -214,24 +217,49 @@ public class UserAccount
 
     private static List<UserAccount> LoadUsersFromDisk()
     {
-        try
+        var cloudJson = CloudDb.LoadJson("users");
+        if (!string.IsNullOrWhiteSpace(cloudJson))
         {
-            if (File.Exists(FilePath))
+            try
             {
-                var json = File.ReadAllText(FilePath);
-                var loaded = JsonSerializer.Deserialize<List<UserAccount>>(json, JsonOptions);
-                if (loaded is not null && loaded.Count > 0)
+                var cloudLoaded = JsonSerializer.Deserialize<List<UserAccount>>(cloudJson, JsonOptions);
+                if (cloudLoaded is not null && cloudLoaded.Count > 0)
                 {
-                    return loaded;
+                    return cloudLoaded;
                 }
             }
-        }
-        catch
-        {
-            // Fall back to starter admin account
+            catch
+            {
+                // Fall through if cloud JSON is malformed
+            }
         }
 
-        // Single Admin account created automatically when users.json does not exist
+        if (!CloudDb.IsConfigured)
+        {
+            try
+            {
+                if (File.Exists(FilePath))
+                {
+                    var json = File.ReadAllText(FilePath);
+                    var loaded = JsonSerializer.Deserialize<List<UserAccount>>(json, JsonOptions);
+                    if (loaded is not null && loaded.Count > 0)
+                    {
+                        bool hasOldPlaceholder = loaded.Count == 1 &&
+                            loaded[0].Email.Equals("admin@nestwatch.com", StringComparison.OrdinalIgnoreCase);
+
+                        if (!hasOldPlaceholder)
+                        {
+                            return loaded;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fall back to default admin account
+            }
+        }
+
         var defaults = new List<UserAccount>
         {
             new()
