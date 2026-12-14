@@ -1,12 +1,18 @@
 using BlazorApp1.Components;
+using Microsoft.AspNetCore.DataProtection;
+using NestWatch.Models;
 using NestWatch.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var port = Environment.GetEnvironmentVariable("PORT");
-if (!string.IsNullOrWhiteSpace(port))
+if (CloudDb.IsConfigured)
 {
-    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+    builder.Services.AddDataProtection()
+        .SetApplicationName("NestWatch")
+        .AddKeyManagementOptions(options =>
+        {
+            options.XmlRepository = new CloudXmlKeyRepository();
+        });
 }
 
 builder.Services.AddRazorComponents()
@@ -21,12 +27,9 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
-else
-{
-    app.UseHttpsRedirection();
-}
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 

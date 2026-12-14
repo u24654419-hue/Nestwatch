@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Xml.Linq;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Npgsql;
 
 namespace NestWatch.Models;
@@ -107,5 +110,41 @@ public static class CloudDb
                 Console.WriteLine($"[CloudDb SaveJson:{key}] {ex.Message}");
             }
         }
+    }
+}
+
+public sealed class CloudXmlKeyRepository : IXmlRepository
+{
+    private const string StoreKey = "dataprotection_keys";
+
+    public IReadOnlyCollection<XElement> GetAllElements()
+    {
+        var json = CloudDb.LoadJson(StoreKey);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return Array.Empty<XElement>();
+        }
+
+        try
+        {
+            var rawElements = JsonSerializer.Deserialize<List<string>>(json) ?? new List<string>();
+            return rawElements
+                .Select(XElement.Parse)
+                .ToList()
+                .AsReadOnly();
+        }
+        catch
+        {
+            return Array.Empty<XElement>();
+        }
+    }
+
+    public void StoreElement(XElement element, string friendlyName)
+    {
+        var existing = GetAllElements()
+            .Select(e => e.ToString(SaveOptions.DisableFormatting))
+            .ToList();
+        existing.Add(element.ToString(SaveOptions.DisableFormatting));
+        CloudDb.SaveJson(StoreKey, JsonSerializer.Serialize(existing));
     }
 }
