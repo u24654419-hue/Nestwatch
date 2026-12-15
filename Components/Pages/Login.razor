@@ -4,13 +4,13 @@
 @inject NavigationManager Navigation
 @inject UserSessionService Session
 
-<PageTitle>Log In — NestWatch</PageTitle>
+<PageTitle>Log In — The Household Au Pair</PageTitle>
 
 <div class="auth-card">
     <div style="text-align: center;">
-        <div class="brand-badge">NestWatch</div>
+        <div class="brand-badge">The Household Au Pair</div>
         <h2 style="margin: 0 0 0.4rem 0; color: #0f172a;">Welcome back</h2>
-        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Sign in to your NestWatch account.</p>
+        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Sign in to your The Household Au Pair account.</p>
     </div>
 
     @if (AccountCreated)
@@ -66,7 +66,7 @@
     private void HandleLogin()
     {
         UserAccount.ReloadFromDisk();
-        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
 
         var matchingUser = UserAccount.RegisteredUsers.FirstOrDefault(u =>
             u.Email.Equals(LoginModel.Email.Trim(), StringComparison.OrdinalIgnoreCase) &&

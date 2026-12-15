@@ -3,7 +3,7 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Npgsql;
 
-namespace NestWatch.Models;
+namespace The Household Au Pair.Models;
 
 public static class CloudDb
 {
@@ -47,7 +47,7 @@ public static class CloudDb
         if (_tableInitialized) return;
 
         using var cmd = new NpgsqlCommand(@"
-            CREATE TABLE IF NOT EXISTS nestwatch_state (
+            CREATE TABLE IF NOT EXISTS The Household Au Pair_state (
                 store_key TEXT PRIMARY KEY,
                 payload TEXT NOT NULL,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -70,7 +70,7 @@ public static class CloudDb
                 EnsureTable(conn);
 
                 using var cmd = new NpgsqlCommand(
-                    "SELECT payload FROM nestwatch_state WHERE store_key = @key;", conn);
+                    "SELECT payload FROM The Household Au Pair_state WHERE store_key = @key;", conn);
                 cmd.Parameters.AddWithValue("key", key);
                 var result = cmd.ExecuteScalar();
                 return result as string;
@@ -97,7 +97,7 @@ public static class CloudDb
                 EnsureTable(conn);
 
                 using var cmd = new NpgsqlCommand(@"
-                    INSERT INTO nestwatch_state (store_key, payload, updated_at)
+                    INSERT INTO The Household Au Pair_state (store_key, payload, updated_at)
                     VALUES (@key, @payload, NOW())
                     ON CONFLICT (store_key)
                     DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW();", conn);

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace NestWatch.Models;
+namespace The Household Au Pair.Models;
 
-public static class NestWatchPricing
+public static class The Household Au PairPricing
 {
     public const double FreeTravelKm = 10.0;
     public const decimal PricePerKmAfterFree = 3.50m;
@@ -249,7 +249,7 @@ public class ChatMessage
     public DateTime SentAt { get; set; } = DateTime.Now;
 }
 
-public static class NestWatchStore
+public static class The Household Au PairStore
 {
     private const string SittersStoreKey = "sitters";
     private const string BookingsStoreKey = "bookings";
@@ -414,7 +414,7 @@ public static class NestWatchStore
                 DateAvailable = "Open — set dates in Sitter Portal",
                 AvailableDates = new List<DateOnly>(),
                 Bio = string.IsNullOrWhiteSpace(user.AppliedSitterBio)
-                    ? $"Verified NestWatch sitter based in {user.Location}."
+                    ? $"Verified The Household Au Pair sitter based in {user.Location}."
                     : user.AppliedSitterBio,
                 PhotoUrl = photo
             };
@@ -746,7 +746,7 @@ public static class NestWatchStore
             _bookings ??= LoadBookings();
             if (endDate < startDate) endDate = startDate;
 
-            var quote = NestWatchPricing.CalculateQuote(sittingType, stayType, distanceKm, startDate, endDate);
+            var quote = The Household Au PairPricing.CalculateQuote(sittingType, stayType, distanceKm, startDate, endDate);
             string scheduledLabel = startDate == endDate
                 ? startDate.ToString("dd MMM yyyy")
                 : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";
@@ -803,7 +803,7 @@ public static class NestWatchStore
             _bookings ??= LoadBookings();
             if (endDate < startDate) endDate = startDate;
 
-            var quote = NestWatchPricing.CalculateQuote(sittingType, startDate, endDate, hoursPerDay, distanceKm);
+            var quote = The Household Au PairPricing.CalculateQuote(sittingType, startDate, endDate, hoursPerDay, distanceKm);
             string scheduledLabel = startDate == endDate
                 ? startDate.ToString("dd MMM yyyy")
                 : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";

@@ -3,11 +3,11 @@
 @inject NavigationManager Navigation
 @inject UserSessionService Session
 
-<PageTitle>Messages & Sitters — NestWatch Sitter</PageTitle>
+<PageTitle>Messages & Sitters — The Household Au Pair Sitter</PageTitle>
 
 <div class="mb-4">
     <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Messages & Sitters</h1>
-    <p style="color: #475569; margin: 0;">Chat securely with your booked customers (phone numbers are hidden and digits are blocked) and view active NestWatch sitters.</p>
+    <p style="color: #475569; margin: 0;">Chat securely with your booked customers (phone numbers are hidden and digits are blocked) and view active The Household Au Pair sitters.</p>
 </div>
 
 @if (!string.IsNullOrEmpty(ChatError))
@@ -33,7 +33,7 @@
         <div class="row g-3">
             @foreach (var booking in MyBookings)
             {
-                var messages = NestWatchStore.GetMessagesForBooking(booking.Id);
+                var messages = The Household Au PairStore.GetMessagesForBooking(booking.Id);
                 string draft = DraftMessages.TryGetValue(booking.Id, out var val) ? val : "";
 
                 <div class="col-lg-6">
@@ -92,12 +92,12 @@
     }
 </div>
 
-<!-- 2. ACTIVE NESTWATCH SITTERS DIRECTORY -->
+<!-- 2. ACTIVE The Household Au Pair SITTERS DIRECTORY -->
 <div class="p-4 bg-white rounded-4 border shadow-sm">
-    <h4 class="fw-bold mb-1" style="color: #0f172a;">👥 Active NestWatch Sitters (@NestWatchStore.Sitters.Count)</h4>
+    <h4 class="fw-bold mb-1" style="color: #0f172a;">👥 Active The Household Au Pair Sitters (@The Household Au PairStore.Sitters.Count)</h4>
     <p class="text-muted small mb-3">Verified sitters currently active on the platform.</p>
 
-    @if (!NestWatchStore.Sitters.Any())
+    @if (!The Household Au PairStore.Sitters.Any())
     {
         <div class="p-3 rounded-3 text-muted small" style="background-color: #f8fafc;">
             No active sitter profiles listed yet.
@@ -106,7 +106,7 @@
     else
     {
         <div class="row g-3">
-            @foreach (var sitter in NestWatchStore.Sitters)
+            @foreach (var sitter in The Household Au PairStore.Sitters)
             {
                 <div class="col-md-6 col-lg-4">
                     <div class="p-3 rounded-4 border h-100" style="background-color: #f8fafc;">
@@ -144,18 +144,18 @@
 
             if (user.SitterProfileId is not null)
             {
-                var byId = NestWatchStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
+                var byId = The Household Au PairStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
                 if (byId is not null) return byId;
             }
 
-            return NestWatchStore.Sitters.FirstOrDefault(s =>
+            return The Household Au PairStore.Sitters.FirstOrDefault(s =>
                 s.Name.Equals(user.FullName, StringComparison.OrdinalIgnoreCase));
         }
     }
 
     private List<SittingBooking> MyBookings => MyProfile is null
         ? new()
-        : NestWatchStore.Bookings
+        : The Household Au PairStore.Bookings
             .Where(b => b.SitterId == MyProfile.Id)
             .OrderByDescending(b => b.Id)
             .ToList();
@@ -169,7 +169,7 @@
         }
 
         UserAccount.ReloadFromDisk();
-        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 
     private void SendMessage(int bookingId)
@@ -177,7 +177,7 @@
         if (Session.CurrentUser is null) return;
 
         DraftMessages.TryGetValue(bookingId, out var text);
-        var error = NestWatchStore.SendBookingMessage(
+        var error = The Household Au PairStore.SendBookingMessage(
             bookingId,
             "Sitter",
             MyProfile?.Name ?? Session.CurrentUser.FullName,

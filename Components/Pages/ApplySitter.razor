@@ -4,7 +4,7 @@
 @inject UserSessionService Session
 @inject IJSRuntime JS
 
-<PageTitle>Become a Sitter — NestWatch</PageTitle>
+<PageTitle>Become a Sitter — The Household Au Pair</PageTitle>
 
 <div class="mb-4">
     <a href="/dashboard" class="text-decoration-none fw-semibold" style="color: #1d4ed8;">← Back to Home</a>
@@ -32,7 +32,7 @@
             <span class="badge mb-2" style="background-color: #fef3c7; color: #92400e;">Pending Admin Review</span>
             <h5 class="fw-bold mb-1">Your Sitter Application is Under Review</h5>
             <p class="text-muted mb-2">
-                You have accepted the NestWatch Sitter License Agreement. Once the Admin approves your request, your login will switch to the Sitter Portal and your profile will appear to customers.
+                You have accepted the The Household Au Pair Sitter License Agreement. Once the Admin approves your request, your login will switch to the Sitter Portal and your profile will appear to customers.
             </p>
             <div class="small text-secondary">
                 <strong>Age:</strong> @Session.CurrentUser.AppliedSitterAge •
@@ -49,17 +49,17 @@
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="badge bg-danger">Mandatory Legal Agreement</span>
                 </div>
-                <h4 class="fw-bold mb-3" style="color: #0f172a;">NestWatch Sitter License Agreement</h4>
+                <h4 class="fw-bold mb-3" style="color: #0f172a;">The Household Au Pair Sitter License Agreement</h4>
 
                 <div class="p-3 rounded-3 mb-3"
                      style="background-color: #f8fafc; border: 1px solid #cbd5e1; max-height: 360px; overflow-y: auto; font-size: 0.9rem; line-height: 1.55; color: #334155;">
                     <p class="mb-2">
                         <strong>1. Zero Admin Liability for Stolen, Lost, or Damaged Property:</strong>
-                        You expressly acknowledge and agree that <strong>the NestWatch Administrator ("Admin") and platform shall NOT be held liable, responsible, or accountable under any circumstances for anything stolen, missing, misplaced, or damaged</strong> at a client's property before, during, or after a sitting assignment. All personal, civil, and criminal responsibility rests solely with the individual Sitter.
+                        You expressly acknowledge and agree that <strong>the The Household Au Pair Administrator ("Admin") and platform shall NOT be held liable, responsible, or accountable under any circumstances for anything stolen, missing, misplaced, or damaged</strong> at a client's property before, during, or after a sitting assignment. All personal, civil, and criminal responsibility rests solely with the individual Sitter.
                     </p>
                     <p class="mb-2">
                         <strong>2. Agreement Party & Personal Responsibility:</strong>
-                        You acknowledge and agree that <strong>you are part of this NestWatch Agreement</strong> as a participating Sitter bound by its terms and standards. As part of this agreement, you are responsible for your own transport, personal safety, and professional conduct during all sitting assignments.
+                        You acknowledge and agree that <strong>you are part of this The Household Au Pair Agreement</strong> as a participating Sitter bound by its terms and standards. As part of this agreement, you are responsible for your own transport, personal safety, and professional conduct during all sitting assignments.
                     </p>
                     <p class="mb-2">
                         <strong>3. Honesty, Keys, Alarm Codes & Privacy:</strong>
@@ -71,7 +71,7 @@
                     </p>
                     <p class="mb-2">
                         <strong>5. Availability Accuracy & Punctuality:</strong>
-                        You agree to keep your Availability Date Table accurate and honor all confirmed bookings. Unexplained no-shows or misconduct will result in permanent removal from NestWatch.
+                        You agree to keep your Availability Date Table accurate and honor all confirmed bookings. Unexplained no-shows or misconduct will result in permanent removal from The Household Au Pair.
                     </p>
                     <p class="mb-2">
                         <strong>6. Payment Split Discussed with Admin:</strong>
@@ -79,7 +79,7 @@
                     </p>
                     <p class="mb-0">
                         <strong>7. Strictly No Private Side-Agreements Behind the Admin's Back:</strong>
-                        You agree that <strong>you will NOT make private agreements, side-deals, or future sitting arrangements with any client or person behind the Admin's back</strong>, nor share personal contact numbers to bypass NestWatch. All repeat or future sittings with any client met through NestWatch must be arranged through the Admin.
+                        You agree that <strong>you will NOT make private agreements, side-deals, or future sitting arrangements with any client or person behind the Admin's back</strong>, nor share personal contact numbers to bypass The Household Au Pair. All repeat or future sittings with any client met through The Household Au Pair must be arranged through the Admin.
                     </p>
                 </div>
 
@@ -266,7 +266,7 @@
         ErrorMessage = null;
         try
         {
-            var result = await JS.InvokeAsync<DetailedLocationResult>("nestWatchGeo.getDetailedLocation");
+            var result = await JS.InvokeAsync<DetailedLocationResult>("The Household Au PairGeo.getDetailedLocation");
             PreciseLocation = result.Address;
             DetectedLat = result.Latitude;
             DetectedLon = result.Longitude;

@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 @inject UserSessionService Session
 
-<PageTitle>Requests & Approvals — NestWatch Admin</PageTitle>
+<PageTitle>Requests & Approvals — The Household Au Pair Admin</PageTitle>
 
 <div class="mb-4">
     <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Requests & Approvals</h1>
@@ -65,7 +65,7 @@
 <!-- 2. PENDING SITTER APPLICATIONS -->
 <div class="p-4 bg-white rounded-4 border shadow-sm" style="border-left: 5px solid #f59e0b !important;">
     <h4 class="fw-bold mb-1" style="color: #0f172a;">🙋 Pending Sitter Applications (@PendingSitterApplicants.Count)</h4>
-    <p class="text-muted small mb-3">Applicants who accepted the Sitter License Agreement and requested to become a NestWatch sitter.</p>
+    <p class="text-muted small mb-3">Applicants who accepted the Sitter License Agreement and requested to become a The Household Au Pair sitter.</p>
 
     @if (!PendingSitterApplicants.Any())
     {
@@ -112,7 +112,7 @@
 @code {
     private string? ActionMessage;
 
-    private List<SittingBooking> CancellationRequests => NestWatchStore.Bookings
+    private List<SittingBooking> CancellationRequests => The Household Au PairStore.Bookings
         .Where(b => !b.IsCompleted && b.CancellationRequested)
         .ToList();
 
@@ -133,19 +133,19 @@
 
     private void ApproveCancellation(SittingBooking booking)
     {
-        NestWatchStore.ResolveCancellation(booking.Id, true);
+        The Household Au PairStore.ResolveCancellation(booking.Id, true);
         ActionMessage = $"Cancelled and removed booking for {booking.CustomerName}.";
     }
 
     private void KeepBooking(SittingBooking booking)
     {
-        NestWatchStore.ResolveCancellation(booking.Id, false);
+        The Household Au PairStore.ResolveCancellation(booking.Id, false);
         ActionMessage = $"Kept booking for {booking.CustomerName} active.";
     }
 
     private void ApproveSitter(UserAccount applicant)
     {
-        var profile = NestWatchStore.EnsureSitterProfileForUser(applicant);
+        var profile = The Household Au PairStore.EnsureSitterProfileForUser(applicant);
         UserAccount.UpdateUserRole(applicant.Id, "Sitter", profile.Id);
         Session.SyncCurrentUserFromDisk();
         ActionMessage = $"Approved {applicant.FullName} as a Sitter and activated their profile.";

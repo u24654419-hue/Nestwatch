@@ -1,4 +1,4 @@
-window.nestWatchGeo = {
+window.The Household Au PairGeo = {
     getDetailedLocation: function () {
         return new Promise((resolve, reject) => {
             if (!navigator.geolocation) {
@@ -77,7 +77,7 @@ window.nestWatchGeo = {
     },
 
     getNearbyLocation: async function () {
-        const result = await window.nestWatchGeo.getDetailedLocation();
+        const result = await window.The Household Au PairGeo.getDetailedLocation();
         return result.address;
     },
 
@@ -105,8 +105,8 @@ window.nestWatchGeo = {
     },
 
     calculateDistanceKm: async function (addr1, lat1, lon1, addr2, lat2, lon2) {
-        let p1 = (lat1 !== null && lon1 !== null) ? { latitude: lat1, longitude: lon1 } : await window.nestWatchGeo.geocodeAddress(addr1);
-        let p2 = (lat2 !== null && lon2 !== null) ? { latitude: lat2, longitude: lon2 } : await window.nestWatchGeo.geocodeAddress(addr2);
+        let p1 = (lat1 !== null && lon1 !== null) ? { latitude: lat1, longitude: lon1 } : await window.The Household Au PairGeo.geocodeAddress(addr1);
+        let p2 = (lat2 !== null && lon2 !== null) ? { latitude: lat2, longitude: lon2 } : await window.The Household Au PairGeo.geocodeAddress(addr2);
 
         if (!p1 || !p2) {
             return -1;
@@ -175,7 +175,7 @@ window.nestWatchGeo = {
         el.classList.add("nw-message-pulse");
     }
 
-    window.nestWatchScrollToMessage = function (elementId) {
+    window.The Household Au PairScrollToMessage = function (elementId) {
         let target = elementId ? document.getElementById(elementId) : null;
         if (!target) {
             target = document.querySelector(

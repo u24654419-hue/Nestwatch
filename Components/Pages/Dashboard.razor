@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 @inject UserSessionService Session
 
-<PageTitle>Home — NestWatch</PageTitle>
+<PageTitle>Home — The Household Au Pair</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div>
@@ -23,7 +23,7 @@
     <div class="col-md-4">
         <div class="p-4 rounded-4 bg-white border shadow-sm h-100">
             <div style="font-size: 0.85rem; font-weight: 700; color: #0f766e; text-transform: uppercase;">Available Sitters</div>
-            <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a;">@NestWatchStore.Sitters.Count</div>
+            <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a;">@The Household Au PairStore.Sitters.Count</div>
             <p class="small text-muted mb-3">Verified sitters in your area ready to help.</p>
             <a href="/request-sitting" class="btn btn-sm text-white fw-semibold" style="background-color: #0f766e;">Browse Sitters & Rates →</a>
         </div>
@@ -53,7 +53,7 @@
     <div>
         <h5 class="fw-bold mb-1" style="color: #0f172a;">Want to offer House, Child, or Dog Sitting?</h5>
         <p class="text-muted mb-0" style="font-size: 0.92rem;">
-            Review the NestWatch Sitter Liability Agreement and apply to list your sitter profile for Admin approval.
+            Review the The Household Au Pair Sitter Liability Agreement and apply to list your sitter profile for Admin approval.
         </p>
     </div>
     <a href="/apply-sitter" class="btn text-white fw-semibold px-4" style="background-color: #0f766e; border-radius: 10px;">
@@ -63,8 +63,8 @@
 
 @code {
     private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
-        ? NestWatchStore.Bookings
-        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+        ? The Household Au PairStore.Bookings
+        : The Household Au PairStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {

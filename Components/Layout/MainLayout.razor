@@ -10,7 +10,17 @@
     <main class="nw-main-wallpaper">
         <div class="top-row px-4 d-flex justify-content-between align-items-center"
              style="background-color: #ffffff; border-bottom: 1px solid #dbeafe;">
-            <span style="font-weight: 700; color: #1d4ed8;">NestWatch • House, Child & Dog Sitting</span>
+            <div class="d-flex align-items-center gap-2">
+                <img src="logo.jpeg"
+                     alt="The Household Au Pair"
+                     style="width: 34px; height: 34px; object-fit: cover; border-radius: 8px; border: 1px solid #dbeafe;" />
+                <span style="font-family: Georgia, 'Times New Roman', serif; font-weight: 700; color: #1e3a8a; letter-spacing: 0.02em;">
+                    THE HOUSEHOLD AU PAIR
+                </span>
+                <span class="text-muted d-none xl-inline d-lg-inline" style="font-size: 0.82rem;">
+                    • From bedtime stories to belly rubs, we keep little feet, wagging tails, and homes safe.
+                </span>
+            </div>
 
             @if (Session.CurrentUser is not null)
             {
@@ -61,13 +71,11 @@
         background-size: 100% 100%, 100% 100%, 260px 260px;
     }
 
-    /* Blue buttons: force white text on blue background */
     .nw-main-wallpaper [style*="background-color: #0f766e"] {
         background-color: #1d4ed8 !important;
         color: #ffffff !important;
     }
 
-    /* Text-only accent labels (does not match background-color or border-color) */
     .nw-main-wallpaper [style^="color: #0f766e"],
     .nw-main-wallpaper [style*="; color: #0f766e"],
     .nw-main-wallpaper [style*=";color: #0f766e"] {

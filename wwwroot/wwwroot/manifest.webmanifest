@@ -1,0 +1,19 @@
+{
+  "name": "The Household Au Pair",
+  "short_name": "Household Au Pair",
+  "description": "From bedtime stories to belly rubs, we keep little feet, wagging tails, and homes safe.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

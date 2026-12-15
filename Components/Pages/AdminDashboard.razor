@@ -3,7 +3,7 @@
 @inject NavigationManager Navigation
 @inject UserSessionService Session
 
-<PageTitle>Admin Overview — NestWatch</PageTitle>
+<PageTitle>Admin Overview — The Household Au Pair</PageTitle>
 
 <div class="mb-4">
     <h1 style="font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">Admin Overview</h1>
@@ -16,7 +16,7 @@
         <a href="/admin-sitters" class="text-decoration-none">
             <div class="p-3 bg-white rounded-4 border shadow-sm h-100">
                 <small class="text-muted fw-semibold text-uppercase">Sitters & Chats</small>
-                <div style="font-size: 1.8rem; font-weight: 800; color: #0f766e;">@NestWatchStore.Sitters.Count</div>
+                <div style="font-size: 1.8rem; font-weight: 800; color: #0f766e;">@The Household Au PairStore.Sitters.Count</div>
                 <small style="color: #0f766e; font-weight: 600;">Inspect messages →</small>
             </div>
         </a>
@@ -78,7 +78,7 @@
                 <a href="/admin-sitters?SitterId=@InspectedBooking.SitterId" class="btn btn-sm btn-outline-primary fw-semibold">
                     💬 View Sitter Chat
                 </a>
-                <button class="btn btn-sm btn-success fw-semibold" @onclick="() => { NestWatchStore.CompleteBooking(InspectedBooking.Id); InspectedBooking = null; }">
+                <button class="btn btn-sm btn-success fw-semibold" @onclick="() => { The Household Au PairStore.CompleteBooking(InspectedBooking.Id); InspectedBooking = null; }">
                     ✓ Mark Completed
                 </button>
                 <button class="btn btn-sm btn-outline-secondary" @onclick="() => InspectedBooking = null">Close</button>
@@ -126,7 +126,7 @@
     private DateOnly CalendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     private SittingBooking? InspectedBooking;
 
-    private List<SittingBooking> ActiveBookings => NestWatchStore.Bookings.Where(b => !b.IsCompleted).ToList();
+    private List<SittingBooking> ActiveBookings => The Household Au PairStore.Bookings.Where(b => !b.IsCompleted).ToList();
 
     private int TotalActionRequests =>
         ActiveBookings.Count(b => b.CancellationRequested) +
@@ -144,7 +144,7 @@
         }
 
         UserAccount.ReloadFromDisk();
-        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 }
 

@@ -4,7 +4,7 @@
 @inject UserSessionService Session
 @inject IJSRuntime JS
 
-<PageTitle>Request Sitting — NestWatch</PageTitle>
+<PageTitle>Request Sitting — The Household Au Pair</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div>
@@ -100,7 +100,7 @@
 @if (SelectedSitterForBooking is not null)
 {
     var quote = CurrentQuote;
-    var openSlotsDisplay = NestWatchStore.FormatOpenAvailableDates(
+    var openSlotsDisplay = The Household Au PairStore.FormatOpenAvailableDates(
         SelectedSitterForBooking.Id,
         Today,
         includeYear: true);
@@ -183,11 +183,11 @@
             <p class="fw-bold text-danger mb-2">Mandatory Client License Agreement (Read Before Booking)</p>
             <p class="mb-1"><strong>1. No Refunds & Cancellation Discussion:</strong> All bookings are strictly non-refundable. If you need to cancel, you must submit a cancellation request to discuss directly with the Admin.</p>
             <p class="mb-1"><strong>2. 20% Deposit Required:</strong> A 20% deposit is required to secure your dates on the sitter's calendar.</p>
-            <p class="mb-1"><strong>3. Platform Liability Waiver:</strong> NestWatch and its Admin act solely as an introduction platform and are not liable for property loss, damage, or personal injury.</p>
+            <p class="mb-1"><strong>3. Platform Liability Waiver:</strong> The Household Au Pair and its Admin act solely as an introduction platform and are not liable for property loss, damage, or personal injury.</p>
             <p class="mb-1"><strong>4. Disclosure of Valuables & Security:</strong> You agree to disclose and safely lock away cash, jewelry, firearms, and high-value items prior to the sitting.</p>
             <p class="mb-1"><strong>5. Disclosure of Daytime Visitors:</strong> You must disclose in advance if any gardeners, domestic workers, contractors, or visitors will enter the property during the sitting.</p>
             <p class="mb-1"><strong>6. Pet & Child Medical Disclosure:</strong> All allergies, medications, and behavioral traits must be disclosed accurately in your booking notes.</p>
-            <p class="mb-0"><strong>7. No Off-Platform Side-Agreements:</strong> You agree not to bypass NestWatch by arranging private future sittings directly with the sitter behind the Admin's back.</p>
+            <p class="mb-0"><strong>7. No Off-Platform Side-Agreements:</strong> You agree not to bypass The Household Au Pair by arranging private future sittings directly with the sitter behind the Admin's back.</p>
         </div>
 
         <div class="form-check p-3 rounded-3 mb-3" style="background-color: #fef2f2; border: 1px solid #fecaca;">
@@ -209,7 +209,7 @@
     </div>
 }
 
-@if (!NestWatchStore.Sitters.Any())
+@if (!The Household Au PairStore.Sitters.Any())
 {
     <div class="p-5 text-center bg-white rounded-4 border shadow-sm">
         <h5>No sitters available yet</h5>
@@ -291,7 +291,7 @@ else
     private string? BookingConfirmation;
     private string? BookingError;
 
-    private BookingQuote CurrentQuote => NestWatchPricing.CalculateQuote(
+    private BookingQuote CurrentQuote => The Household Au PairPricing.CalculateQuote(
         BookingType,
         StayType,
         CalculatedDistanceKm,
@@ -305,7 +305,7 @@ else
 
     private bool HasActiveFilters => ActiveFilterCount > 0;
 
-    private IEnumerable<SitterProfile> FilteredSitters => NestWatchStore.Sitters.Where(s =>
+    private IEnumerable<SitterProfile> FilteredSitters => The Household Au PairStore.Sitters.Where(s =>
         (string.IsNullOrEmpty(SelectedType) || s.SittingTypes.Contains(SelectedType)) &&
         (string.IsNullOrWhiteSpace(LocationFilter) ||
             s.Location.Contains(LocationFilter.Trim(), StringComparison.OrdinalIgnoreCase) ||
@@ -328,7 +328,7 @@ else
         }
 
         UserAccount.ReloadFromDisk();
-        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 
     private void ResetFilters()
@@ -344,7 +344,7 @@ else
         BookingType = sitter.SittingTypes.FirstOrDefault() ?? "House Sitting";
         StayType = "2 Times Per Day Visit (No Sleepover)";
 
-        var openDates = NestWatchStore.GetOpenAvailableDates(sitter.Id, Today);
+        var openDates = The Household Au PairStore.GetOpenAvailableDates(sitter.Id, Today);
         if (openDates.Any())
         {
             BookingStartDate = openDates.First();
@@ -372,7 +372,7 @@ else
         try
         {
             var km = await JS.InvokeAsync<double>(
-                "nestWatchGeo.calculateDistanceKm",
+                "The Household Au PairGeo.calculateDistanceKm",
                 SelectedSitterForBooking.Location,
                 SelectedSitterForBooking.Latitude,
                 SelectedSitterForBooking.Longitude,
@@ -414,13 +414,13 @@ else
             return;
         }
 
-        if (!NestWatchStore.AreDatesAvailable(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
+        if (!The Household Au PairStore.AreDatesAvailable(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
         {
             BookingError = $"{SelectedSitterForBooking.Name} is not available for all of those dates. Please pick dates from their available slots.";
             return;
         }
 
-        if (NestWatchStore.HasDateConflict(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
+        if (The Household Au PairStore.HasDateConflict(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
         {
             BookingError = $"{SelectedSitterForBooking.Name} already has an active sitting booked during those dates.";
             return;
@@ -436,7 +436,7 @@ else
             Session.SyncCurrentUserFromDisk();
         }
 
-        NestWatchStore.RequestSitter(
+        The Household Au PairStore.RequestSitter(
             SelectedSitterForBooking,
             BookingType,
             StayType,

@@ -4,11 +4,11 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
-<PageTitle>Create Account — NestWatch</PageTitle>
+<PageTitle>Create Account — The Household Au Pair</PageTitle>
 
 <div class="auth-card">
     <div style="text-align: center;">
-        <div class="brand-badge">NestWatch</div>
+        <div class="brand-badge">The Household Au Pair</div>
         <h2 style="margin: 0 0 0.4rem 0; color: #0f172a;">Create your account</h2>
         <p class="app-subtitle" style="margin-bottom: 1.4rem;">Book trusted house, child, and dog sitting.</p>
     </div>
@@ -94,7 +94,7 @@
 
         try
         {
-            var detected = await JS.InvokeAsync<DetailedLocationResult>("nestWatchGeo.getDetailedLocation");
+            var detected = await JS.InvokeAsync<DetailedLocationResult>("The Household Au PairGeo.getDetailedLocation");
             NewAccount.Location = detected.Address;
             NewAccount.Latitude = detected.Latitude;
             NewAccount.Longitude = detected.Longitude;

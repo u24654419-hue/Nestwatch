@@ -4,20 +4,34 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="The Household Au Pair — From bedtime stories to belly rubs, we keep little feet, wagging tails, and homes safe." />
+    <meta name="theme-color" content="#1d4ed8" />
+    <meta property="og:title" content="The Household Au Pair — Child, Pet & Home Sitting" />
+    <meta property="og:description" content="From bedtime stories to belly rubs, we keep little feet, wagging tails, and homes safe." />
+    <meta property="og:image" content="/logo.jpeg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://The Household Au Pair-0uoe.onrender.com/" />
     <base href="/" />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["BlazorApp1.styles.css"]" />
     <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/jpeg" href="logo.jpeg" />
+    <link rel="apple-touch-icon" href="logo.jpeg" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <HeadOutlet />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
+    <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="location.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js');
+        }
+    </script>
 </body>
 
 </html>
