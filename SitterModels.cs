@@ -428,9 +428,9 @@ public static class NestWatchStore
     public static void UpdateSitterProfile(
         int sitterId,
         int age,
+        string location,
         string bio,
         List<string> sittingTypes,
-        string? location = null,
         double? latitude = null,
         double? longitude = null,
         string? photoUrl = null)
@@ -442,10 +442,10 @@ public static class NestWatchStore
             if (sitter is not null)
             {
                 sitter.Age = Math.Clamp(age, 18, 85);
-                sitter.Bio = bio?.Trim() ?? string.Empty;
-                sitter.SittingTypes = sittingTypes is not null ? new List<string>(sittingTypes) : new List<string>();
                 if (!string.IsNullOrWhiteSpace(location))
                     sitter.Location = location.Trim();
+                sitter.Bio = bio?.Trim() ?? string.Empty;
+                sitter.SittingTypes = sittingTypes is not null ? new List<string>(sittingTypes) : new List<string>();
                 if (latitude is not null && longitude is not null)
                 {
                     sitter.Latitude = latitude;
@@ -459,9 +459,6 @@ public static class NestWatchStore
         }
     }
 
-    public static void UpdateSitterProfile(int sitterId, int age, string location, string bio, List<string> sittingTypes)
-        => UpdateSitterProfile(sitterId, age, bio, sittingTypes, location);
-
     public static void UpdateSitterProfile(int sitterId, string name, int age, string location, string bio, List<string> sittingTypes)
     {
         lock (StoreLock)
@@ -473,7 +470,7 @@ public static class NestWatchStore
                 sitter.Name = name.Trim();
             }
         }
-        UpdateSitterProfile(sitterId, age, bio, sittingTypes, location);
+        UpdateSitterProfile(sitterId, age, location, bio, sittingTypes);
     }
 
     public static void UpdateSitterAvailableDates(int sitterId, IEnumerable<DateOnly> dates)
@@ -488,7 +485,7 @@ public static class NestWatchStore
                     .Distinct()
                     .OrderBy(d => d)
                     .ToList();
-                sitter.DateAvailable = FormatOpenAvailableDates(sitter, includeYear: true, fallbackText: "No open dates available");
+                sitter.DateAvailable = FormatOpenAvailableDates(sitter, true, "No open dates available");
                 SaveSittersLocked();
             }
         }
@@ -683,11 +680,11 @@ public static class NestWatchStore
     public static string FormatOpenAvailableDates(int sitterId, IEnumerable<DateOnly> availableDates, bool includeYear = true, string? fallbackText = null)
         => FormatOpenAvailableDates(GetSitterById(sitterId), availableDates, includeYear, fallbackText);
 
-    public static string FormatOpenAvailableDates(SitterProfile sitter, string? fallbackText, bool includeYear = true)
-        => FormatOpenAvailableDates(sitter, includeYear, fallbackText);
+    public static string FormatOpenAvailableDates(SitterProfile sitter, string? emptyMessage, bool includeYear = true)
+        => FormatOpenAvailableDates(sitter, includeYear, emptyMessage);
 
-    public static string FormatOpenAvailableDates(int sitterId, string? fallbackText, bool includeYear = true)
-        => FormatOpenAvailableDates(GetSitterById(sitterId), includeYear, fallbackText);
+    public static string FormatOpenAvailableDates(int sitterId, string? emptyMessage, bool includeYear = true)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), includeYear, emptyMessage);
 
     private static string FormatDateRanges(List<DateOnly> sortedDates, int? maxRanges, bool includeYear = true)
     {
