@@ -5,6 +5,7 @@ namespace NestWatch.Models;
 
 public class UserAccount
 {
+    private const string StoreKey = "users";
     private static readonly object FileLock = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -22,7 +23,7 @@ public class UserAccount
         {
             lock (FileLock)
             {
-                _cachedUsers ??= LoadUsersFromDisk();
+                _cachedUsers ??= LoadUsers();
                 return _cachedUsers;
             }
         }
@@ -53,10 +54,10 @@ public class UserAccount
     // "Admin", "Sitter", or "Customer"
     public string Role { get; set; } = "Customer";
 
-    // Links a "Sitter" login to their SitterProfile Id in sitters.json
+    // Links a "Sitter" login to their SitterProfile Id
     public int? SitterProfileId { get; set; }
 
-    // Sitter application fields when a Customer clicks "Request to be a Sitter"
+    // Sitter application fields when a Customer clicks "Become a Sitter"
     public bool HasPendingSitterRequest { get; set; }
     public int AppliedSitterAge { get; set; } = 25;
     public string AppliedSitterBio { get; set; } = string.Empty;
@@ -68,7 +69,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
         }
     }
 
@@ -76,7 +77,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             user.Id = _cachedUsers.Any() ? _cachedUsers.Max(u => u.Id) + 1 : 1;
             user.FullName = user.FullName.Trim();
             user.Email = user.Email.Trim();
@@ -96,7 +97,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             var user = _cachedUsers.FirstOrDefault(u => u.Id == userId);
             if (user is not null && !string.IsNullOrWhiteSpace(location))
             {
@@ -123,7 +124,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             var user = _cachedUsers.FirstOrDefault(u => u.Id == userId);
             if (user is not null)
             {
@@ -154,7 +155,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             var user = _cachedUsers.FirstOrDefault(u => u.Id == userId);
             if (user is not null)
             {
@@ -168,7 +169,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             var user = _cachedUsers.FirstOrDefault(u => u.Id == userId);
             if (user is not null)
             {
@@ -186,7 +187,7 @@ public class UserAccount
     {
         lock (FileLock)
         {
-            _cachedUsers = LoadUsersFromDisk();
+            _cachedUsers = LoadUsers();
             var user = _cachedUsers.FirstOrDefault(u => u.Id == userId);
             if (user is not null)
             {
@@ -206,20 +207,46 @@ public class UserAccount
 
     private static void SaveUsersLocked()
     {
+        if (_cachedUsers is null) return;
+        var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
+
+        if (CloudDb.IsConfigured)
+        {
+            CloudDb.SaveJson(StoreKey, json);
+        }
+
         try
         {
-            if (_cachedUsers is null) return;
-            var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
             File.WriteAllText(FilePath, json);
         }
         catch
         {
-            // Ignore transient file locks
+            // Ignore local transient locks
         }
     }
 
-    private static List<UserAccount> LoadUsersFromDisk()
+    private static List<UserAccount> LoadUsers()
     {
+        if (CloudDb.IsConfigured)
+        {
+            var cloudJson = CloudDb.LoadJson(StoreKey);
+            if (!string.IsNullOrWhiteSpace(cloudJson))
+            {
+                try
+                {
+                    var cloudLoaded = JsonSerializer.Deserialize<List<UserAccount>>(cloudJson, JsonOptions);
+                    if (cloudLoaded is not null && cloudLoaded.Count > 0)
+                    {
+                        return cloudLoaded;
+                    }
+                }
+                catch
+                {
+                    // Fall through if payload is unreadable
+                }
+            }
+        }
+
         try
         {
             if (File.Exists(FilePath))
@@ -228,6 +255,10 @@ public class UserAccount
                 var loaded = JsonSerializer.Deserialize<List<UserAccount>>(json, JsonOptions);
                 if (loaded is not null && loaded.Count > 0)
                 {
+                    if (CloudDb.IsConfigured)
+                    {
+                        CloudDb.SaveJson(StoreKey, JsonSerializer.Serialize(loaded, JsonOptions));
+                    }
                     return loaded;
                 }
             }
@@ -242,11 +273,11 @@ public class UserAccount
             new()
             {
                 Id = 1,
-                FullName = "NestWatch Admin",
-                Email = "admin@nestwatch.com",
-                PhoneNumber = "082 000 0001",
-                Location = "Brooklyn, Pretoria, 0181",
-                Password = "admin123",
+                FullName = "Luke Janse van Rensburg",
+                Email = "u24654419@tuks.co.za",
+                PhoneNumber = "0646633375",
+                Location = "Lynda Place, Erasmusrand, Pretoria, 0048",
+                Password = "LukeJvR324@",
                 Role = "Admin"
             }
         };

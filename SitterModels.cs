@@ -1,163 +1,154 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace NestWatch.Models;
 
 public static class NestWatchPricing
 {
-    public const decimal DepositPercentage = 0.20m;
-    public const double FreeDistanceKm = 10.0;
+    public const double FreeTravelKm = 10.0;
     public const decimal PricePerKmAfterFree = 3.50m;
 
-    public static decimal GetBaseDailyRate(string sittingType, string stayType)
+    public static decimal GetHourlyRate(string sittingType)
     {
-        bool isSleepover = stayType.StartsWith("Sleepover", StringComparison.OrdinalIgnoreCase);
-
         return sittingType switch
         {
-            "House Sitting" => isSleepover ? 550m : 300m,
-            "Child Sitting" => isSleepover ? 650m : 380m,
-            "Dog Sitting" => isSleepover ? 480m : 280m,
-            _ => isSleepover ? 550m : 300m
+            "Child Sitting" => 120.00m,
+            "Dog Sitting" => 95.00m,
+            "House Sitting" => 110.00m,
+            _ => 100.00m
         };
     }
 
-    public static double GetChargeableKm(double totalDistanceKm)
+    public static double CalculateDistanceKm(double? lat1, double? lon1, double? lat2, double? lon2)
     {
-        double cleanKm = Math.Max(0, totalDistanceKm);
-        return Math.Max(0, Math.Round(cleanKm - FreeDistanceKm, 1));
+        if (lat1 is null || lon1 is null || lat2 is null || lon2 is null)
+            return 0.0;
+
+        const double R = 6371.0;
+        double dLat = DegreesToRadians(lat2.Value - lat1.Value);
+        double dLon = DegreesToRadians(lon2.Value - lon1.Value);
+
+        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                   Math.Cos(DegreesToRadians(lat1.Value)) * Math.Cos(DegreesToRadians(lat2.Value)) *
+                   Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+
+        double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return Math.Round(R * c, 1);
     }
 
-    public static decimal GetDistanceFee(double totalDistanceKm)
-    {
-        double chargeableKm = GetChargeableKm(totalDistanceKm);
-        return Math.Round((decimal)chargeableKm * PricePerKmAfterFree, 2);
-    }
+    private static double DegreesToRadians(double deg) => deg * (Math.PI / 180.0);
 
     public static BookingQuote CalculateQuote(
         string sittingType,
-        string stayType,
-        double totalDistanceKm,
         DateOnly startDate,
-        DateOnly endDate)
+        DateOnly endDate,
+        int hoursPerDay,
+        double distanceKm)
     {
         if (endDate < startDate) endDate = startDate;
         int days = (endDate.DayNumber - startDate.DayNumber) + 1;
+        int safeHours = Math.Clamp(hoursPerDay, 1, 24);
+        int totalHours = days * safeHours;
 
-        decimal dailyStayRate = GetBaseDailyRate(sittingType, stayType);
-        decimal staySubtotal = dailyStayRate * days;
+        decimal hourlyRate = GetHourlyRate(sittingType);
+        decimal sittingSubtotal = totalHours * hourlyRate;
 
-        double cleanKm = Math.Max(0, Math.Round(totalDistanceKm, 1));
-        double chargeableKm = GetChargeableKm(cleanKm);
-        decimal distanceFee = GetDistanceFee(cleanKm);
-
-        decimal total = staySubtotal + distanceFee;
-        decimal deposit = Math.Round(total * DepositPercentage, 2);
-        decimal balanceDue = total - deposit;
+        double totalDistance = Math.Max(0.0, Math.Round(distanceKm, 1));
+        double freeDistance = Math.Min(totalDistance, FreeTravelKm);
+        double chargeableDistance = Math.Max(0.0, Math.Round(totalDistance - FreeTravelKm, 1));
+        decimal travelFee = Math.Round((decimal)chargeableDistance * PricePerKmAfterFree, 2);
 
         return new BookingQuote
         {
+            SittingType = sittingType,
             Days = days,
-            DailyStayRate = dailyStayRate,
-            StaySubtotal = staySubtotal,
-            TotalDistanceKm = cleanKm,
-            FreeDistanceKm = FreeDistanceKm,
-            ChargeableDistanceKm = chargeableKm,
-            PricePerKm = PricePerKmAfterFree,
-            DistanceFee = distanceFee,
-            TotalAmount = total,
-            DepositAmount = deposit,
-            BalanceDue = balanceDue
+            HoursPerDay = safeHours,
+            TotalHours = totalHours,
+            HourlyRate = hourlyRate,
+            SittingSubtotal = sittingSubtotal,
+            TotalDistanceKm = totalDistance,
+            FreeDistanceKm = freeDistance,
+            ChargeableDistanceKm = chargeableDistance,
+            TravelFee = travelFee,
+            TotalAmount = sittingSubtotal + travelFee
         };
     }
 }
 
 public class BookingQuote
 {
+    public string SittingType { get; set; } = string.Empty;
     public int Days { get; set; }
-    public decimal DailyStayRate { get; set; }
-    public decimal StaySubtotal { get; set; }
+    public int HoursPerDay { get; set; }
+    public int TotalHours { get; set; }
+    public decimal HourlyRate { get; set; }
+    public decimal SittingSubtotal { get; set; }
     public double TotalDistanceKm { get; set; }
     public double FreeDistanceKm { get; set; }
     public double ChargeableDistanceKm { get; set; }
-    public decimal PricePerKm { get; set; }
-    public decimal DistanceFee { get; set; }
+    public decimal TravelFee { get; set; }
     public decimal TotalAmount { get; set; }
-    public decimal DepositAmount { get; set; }
-    public decimal BalanceDue { get; set; }
 }
 
 public class SitterProfile
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
-    public int Age { get; set; }
-    public double Rating { get; set; }
-    public int ReviewCount { get; set; }
+    public int Age { get; set; } = 25;
+    public double Rating { get; set; } = 5.0;
+    public int ReviewCount { get; set; } = 0;
     public List<string> SittingTypes { get; set; } = new();
     public string Location { get; set; } = string.Empty;
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
+    public string DateAvailable { get; set; } = string.Empty;
     public List<DateOnly> AvailableDates { get; set; } = new();
     public string Bio { get; set; } = string.Empty;
     public string PhotoUrl { get; set; } = string.Empty;
-
-    [JsonIgnore]
-    public string DateAvailable =>
-        NestWatchStore.FormatOpenAvailableDates(
-            Id,
-            DateOnly.FromDateTime(DateTime.Today),
-            includeYear: false);
 }
 
 public class SittingBooking
 {
     public int Id { get; set; }
-    public int SitterId { get; set; }
-    public string CustomerEmail { get; set; } = string.Empty;
+    public SitterProfile Sitter { get; set; } = new();
+    public int? CustomerUserId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
+    public string CustomerEmail { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerLocation { get; set; } = string.Empty;
     public string SittingType { get; set; } = string.Empty;
-    public string StayType { get; set; } = "2 Times Per Day Visit (No Sleepover)";
-    public string FoodOption { get; set; } = "Discussed between Sitter & Customer";
-    public double DistanceKm { get; set; }
-    public string DistanceOption { get; set; } = "0 km (First 10 km free)";
-    public decimal TotalPrice { get; set; }
-    public decimal DepositAmount { get; set; }
-    public bool AcceptedClientTerms { get; set; }
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-    public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
-
-    public bool CancellationRequested { get; set; }
-    public string CancellationReason { get; set; } = string.Empty;
-
-    [JsonIgnore]
-    public SitterProfile Sitter => NestWatchStore.GetSitterById(SitterId);
-
-    [JsonIgnore]
-    public string ScheduledDate => StartDate == EndDate
-        ? StartDate.ToString("dd MMM yyyy")
-        : $"{StartDate:dd MMM} – {EndDate:dd MMM yyyy}";
-
+    public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public int HoursPerDay { get; set; } = 4;
+    public string ScheduledDate { get; set; } = string.Empty;
+    public double DistanceKm { get; set; }
+    public decimal TravelFee { get; set; }
+    public decimal TotalPrice { get; set; }
     public string Notes { get; set; } = string.Empty;
     public bool IsCompleted { get; set; }
+    public bool CancellationRequested { get; set; }
+    public string? CancellationReason { get; set; }
     public int? UserRating { get; set; }
     public string? UserReview { get; set; }
 }
 
-public class SittingMessage
+public class ChatMessage
 {
     public int Id { get; set; }
     public int BookingId { get; set; }
-    public string SenderRole { get; set; } = "Customer";
+    public int SenderUserId { get; set; }
     public string SenderName { get; set; } = string.Empty;
+    public string SenderRole { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
     public DateTime SentAt { get; set; } = DateTime.Now;
 }
 
 public static class NestWatchStore
 {
+    private const string SittersStoreKey = "sitters";
+    private const string BookingsStoreKey = "bookings";
+    private const string MessagesStoreKey = "messages";
+
     private static readonly object StoreLock = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -167,28 +158,22 @@ public static class NestWatchStore
 
     private static List<SitterProfile>? _sitters;
     private static List<SittingBooking>? _bookings;
-    private static List<SittingMessage>? _messages;
+    private static List<ChatMessage>? _messages;
+
+    public static string ResolveDataDirectory()
+    {
+        var dir = AppContext.BaseDirectory;
+        var projectDir = Directory.GetCurrentDirectory();
+        if (File.Exists(Path.Combine(projectDir, "BlazorApp1.csproj")))
+        {
+            return projectDir;
+        }
+        return dir;
+    }
 
     public static string SittersFilePath => Path.Combine(ResolveDataDirectory(), "sitters.json");
     public static string BookingsFilePath => Path.Combine(ResolveDataDirectory(), "bookings.json");
     public static string MessagesFilePath => Path.Combine(ResolveDataDirectory(), "messages.json");
-
-    public static string ResolveDataDirectory()
-    {
-        var currentDir = Directory.GetCurrentDirectory();
-        if (File.Exists(Path.Combine(currentDir, "BlazorApp1.csproj")))
-        {
-            return currentDir;
-        }
-
-        var subDir = Path.Combine(currentDir, "BlazorApp1");
-        if (Directory.Exists(subDir))
-        {
-            return subDir;
-        }
-
-        return currentDir;
-    }
 
     public static List<SitterProfile> Sitters
     {
@@ -214,7 +199,7 @@ public static class NestWatchStore
         }
     }
 
-    public static List<SittingMessage> Messages
+    public static List<ChatMessage> Messages
     {
         get
         {
@@ -226,224 +211,50 @@ public static class NestWatchStore
         }
     }
 
-    public static List<SittingMessage> GetMessagesForBooking(int bookingId)
+    public static void ReloadAll()
     {
         lock (StoreLock)
         {
-            _messages ??= LoadMessages();
-            return _messages
-                .Where(m => m.BookingId == bookingId)
-                .OrderBy(m => m.SentAt)
-                .ToList();
+            _sitters = LoadSitters();
+            _bookings = LoadBookings();
+            _messages = LoadMessages();
         }
     }
 
-    public static string? SendBookingMessage(int bookingId, string senderRole, string senderName, string content)
+    public static void SaveSitters()
     {
-        if (string.IsNullOrWhiteSpace(content))
+        lock (StoreLock)
         {
-            return "Please type a message before sending.";
+            _sitters ??= LoadSitters();
+            SaveSittersLocked();
         }
+    }
 
-        if (content.Any(char.IsDigit))
+    public static void SaveBookings()
+    {
+        lock (StoreLock)
         {
-            return "Numbers are not allowed in messages. Please write your message without digits or phone numbers.";
+            _bookings ??= LoadBookings();
+            SaveBookingsLocked();
         }
+    }
 
+    public static void SaveMessages()
+    {
         lock (StoreLock)
         {
             _messages ??= LoadMessages();
-            _messages.Add(new SittingMessage
-            {
-                Id = _messages.Any() ? _messages.Max(m => m.Id) + 1 : 1,
-                BookingId = bookingId,
-                SenderRole = senderRole,
-                SenderName = senderName.Trim(),
-                Content = content.Trim(),
-                SentAt = DateTime.Now
-            });
             SaveMessagesLocked();
-        }
-
-        return null;
-    }
-
-    public static void DeleteMessage(int messageId)
-    {
-        lock (StoreLock)
-        {
-            _messages ??= LoadMessages();
-            var msg = _messages.FirstOrDefault(m => m.Id == messageId);
-            if (msg is not null)
-            {
-                _messages.Remove(msg);
-                SaveMessagesLocked();
-            }
         }
     }
 
     public static SitterProfile GetSitterById(int sitterId)
     {
-        return Sitters.FirstOrDefault(s => s.Id == sitterId)
-            ?? new SitterProfile
-            {
-                Id = sitterId,
-                Name = "Assigned Sitter",
-                Age = 25,
-                Rating = 5.0,
-                Location = "Pretoria",
-                PhotoUrl = CreateAvatar("#0f766e", "#fde68a", "#1e293b", "NW")
-            };
-    }
-
-    public static List<DateOnly> GetOpenAvailableDates(int sitterId, DateOnly? fromDate = null)
-    {
-        var sitter = Sitters.FirstOrDefault(s => s.Id == sitterId);
-        if (sitter is null || !sitter.AvailableDates.Any())
+        lock (StoreLock)
         {
-            return new List<DateOnly>();
+            _sitters ??= LoadSitters();
+            return _sitters.FirstOrDefault(s => s.Id == sitterId) ?? new SitterProfile { Id = sitterId };
         }
-
-        var activeBookings = Bookings
-            .Where(b => !b.IsCompleted && b.SitterId == sitterId)
-            .ToList();
-
-        var bookedDates = new HashSet<DateOnly>();
-        foreach (var booking in activeBookings)
-        {
-            var end = booking.EndDate < booking.StartDate ? booking.StartDate : booking.EndDate;
-            for (var d = booking.StartDate; d <= end; d = d.AddDays(1))
-            {
-                bookedDates.Add(d);
-            }
-        }
-
-        return sitter.AvailableDates
-            .Where(d => (!fromDate.HasValue || d >= fromDate.Value) && !bookedDates.Contains(d))
-            .Distinct()
-            .OrderBy(d => d)
-            .ToList();
-    }
-
-    public static List<DateOnly> GetOpenAvailableDates(int sitterId, IEnumerable<DateOnly> availableDates)
-    {
-        var activeBookings = Bookings
-            .Where(b => !b.IsCompleted && b.SitterId == sitterId)
-            .ToList();
-
-        var bookedDates = new HashSet<DateOnly>();
-        foreach (var booking in activeBookings)
-        {
-            var end = booking.EndDate < booking.StartDate ? booking.StartDate : booking.EndDate;
-            for (var d = booking.StartDate; d <= end; d = d.AddDays(1))
-            {
-                bookedDates.Add(d);
-            }
-        }
-
-        return availableDates
-            .Where(d => !bookedDates.Contains(d))
-            .Distinct()
-            .OrderBy(d => d)
-            .ToList();
-    }
-
-    public static string FormatOpenAvailableDates(int sitterId, DateOnly? fromDate = null, bool includeYear = true)
-    {
-        var sitter = Sitters.FirstOrDefault(s => s.Id == sitterId);
-        if (sitter is null)
-        {
-            return "No dates selected yet";
-        }
-
-        var totalOffered = sitter.AvailableDates
-            .Where(d => !fromDate.HasValue || d >= fromDate.Value)
-            .Distinct()
-            .ToList();
-
-        if (!totalOffered.Any())
-        {
-            return "No dates selected yet";
-        }
-
-        var openDates = GetOpenAvailableDates(sitterId, fromDate);
-        if (!openDates.Any())
-        {
-            return "No open slots remaining (fully booked)";
-        }
-
-        var ranges = new List<string>();
-        var rangeStart = openDates[0];
-        var prev = openDates[0];
-
-        for (int i = 1; i < openDates.Count; i++)
-        {
-            var current = openDates[i];
-            if (current.DayNumber == prev.DayNumber + 1)
-            {
-                prev = current;
-            }
-            else
-            {
-                ranges.Add(FormatSingleRange(rangeStart, prev, includeYear));
-                rangeStart = current;
-                prev = current;
-            }
-        }
-
-        ranges.Add(FormatSingleRange(rangeStart, prev, includeYear));
-        return string.Join(", ", ranges);
-    }
-
-    public static string FormatOpenAvailableDates(SitterProfile sitter, bool includeYear, string? fallbackText = null)
-        => FormatOpenAvailableDates(sitter.Id, DateOnly.FromDateTime(DateTime.Today), includeYear);
-
-    public static string FormatOpenAvailableDates(int sitterId, bool includeYear, string? fallbackText = null)
-        => FormatOpenAvailableDates(sitterId, DateOnly.FromDateTime(DateTime.Today), includeYear);
-
-    private static string FormatSingleRange(DateOnly start, DateOnly end, bool includeYear)
-    {
-        if (start == end)
-        {
-            return includeYear ? start.ToString("dd MMM yyyy") : start.ToString("dd MMM");
-        }
-
-        if (!includeYear)
-        {
-            return $"{start:dd MMM} – {end:dd MMM}";
-        }
-
-        return start.Year == end.Year
-            ? $"{start:dd MMM} – {end:dd MMM yyyy}"
-            : $"{start:dd MMM yyyy} – {end:dd MMM yyyy}";
-    }
-
-    public static bool AreDatesAvailable(int sitterId, DateOnly startDate, DateOnly endDate)
-    {
-        if (endDate < startDate) endDate = startDate;
-        var openDates = GetOpenAvailableDates(sitterId);
-        if (!openDates.Any()) return false;
-
-        var openSet = openDates.ToHashSet();
-        for (var d = startDate; d <= endDate; d = d.AddDays(1))
-        {
-            if (!openSet.Contains(d))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public static bool HasDateConflict(int sitterId, DateOnly startDate, DateOnly endDate)
-    {
-        if (endDate < startDate) endDate = startDate;
-        return Bookings.Any(b =>
-            !b.IsCompleted &&
-            b.SitterId == sitterId &&
-            startDate <= b.EndDate &&
-            endDate >= b.StartDate);
     }
 
     public static SitterProfile EnsureSitterProfileForUser(UserAccount user)
@@ -452,148 +263,101 @@ public static class NestWatchStore
         {
             _sitters ??= LoadSitters();
 
+            SitterProfile? existing = null;
             if (user.SitterProfileId is not null)
             {
-                var byId = _sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
-                if (byId is not null)
-                {
-                    if (!string.IsNullOrWhiteSpace(user.AppliedPhotoUrl))
-                    {
-                        byId.PhotoUrl = user.AppliedPhotoUrl;
-                        SaveSittersLocked();
-                    }
-                    return byId;
-                }
+                existing = _sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
             }
 
-            var existingByName = _sitters.FirstOrDefault(s =>
-                s.Name.Equals(user.FullName.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            if (existingByName is not null)
-            {
-                if (!string.IsNullOrWhiteSpace(user.AppliedPhotoUrl))
-                {
-                    existingByName.PhotoUrl = user.AppliedPhotoUrl;
-                    SaveSittersLocked();
-                }
-                return existingByName;
-            }
-
-            var palette = new[]
-            {
-                ("#0f766e", "#fde68a", "#1e293b"),
-                ("#1d4ed8", "#fed7aa", "#0f172a"),
-                ("#b45309", "#fecdd3", "#1e293b"),
-                ("#4338ca", "#bae6fd", "#0f172a"),
-                ("#047857", "#fef08a", "#1e293b"),
-                ("#9f1239", "#fde68a", "#0f172a")
-            };
-            var colors = palette[_sitters.Count % palette.Length];
-            var area = string.IsNullOrWhiteSpace(user.Location) ? "Pretoria" : user.Location.Trim();
+            existing ??= _sitters.FirstOrDefault(s =>
+                s.Name.Equals(user.FullName, StringComparison.OrdinalIgnoreCase));
 
             var photo = !string.IsNullOrWhiteSpace(user.AppliedPhotoUrl)
                 ? user.AppliedPhotoUrl
-                : CreateAvatar(colors.Item1, colors.Item2, colors.Item3, GetInitials(user.FullName));
+                : CreateAvatar("#0f766e", "#fde68a", "#1e293b", GetInitials(user.FullName));
 
-            var newProfile = new SitterProfile
+            if (existing is not null)
             {
-                Id = _sitters.Any() ? _sitters.Max(s => s.Id) + 1 : 1,
-                Name = user.FullName.Trim(),
-                Age = user.AppliedSitterAge > 0 ? user.AppliedSitterAge : 25,
+                existing.Name = user.FullName;
+                existing.Location = string.IsNullOrWhiteSpace(user.Location) ? existing.Location : user.Location;
+                existing.Latitude = user.Latitude ?? existing.Latitude;
+                existing.Longitude = user.Longitude ?? existing.Longitude;
+                if (user.AppliedSitterAge >= 18) existing.Age = user.AppliedSitterAge;
+                if (!string.IsNullOrWhiteSpace(user.AppliedSitterBio)) existing.Bio = user.AppliedSitterBio;
+                if (user.AppliedSittingTypes.Count > 0) existing.SittingTypes = new List<string>(user.AppliedSittingTypes);
+                if (!string.IsNullOrWhiteSpace(user.AppliedPhotoUrl)) existing.PhotoUrl = user.AppliedPhotoUrl;
+
+                SaveSittersLocked();
+                return existing;
+            }
+
+            int nextId = _sitters.Any() ? _sitters.Max(s => s.Id) + 1 : 1;
+            var created = new SitterProfile
+            {
+                Id = nextId,
+                Name = user.FullName,
+                Age = user.AppliedSitterAge >= 18 ? user.AppliedSitterAge : 25,
                 Rating = 5.0,
                 ReviewCount = 0,
-                SittingTypes = user.AppliedSittingTypes.Any()
+                SittingTypes = user.AppliedSittingTypes.Count > 0
                     ? new List<string>(user.AppliedSittingTypes)
-                    : new() { "House Sitting", "Child Sitting", "Dog Sitting" },
-                Location = area,
+                    : new List<string> { "Child Sitting", "Dog Sitting", "House Sitting" },
+                Location = string.IsNullOrWhiteSpace(user.Location) ? "Pretoria" : user.Location,
                 Latitude = user.Latitude,
                 Longitude = user.Longitude,
+                DateAvailable = "Open — set dates in Sitter Portal",
                 AvailableDates = new List<DateOnly>(),
-                Bio = !string.IsNullOrWhiteSpace(user.AppliedSitterBio)
-                    ? user.AppliedSitterBio.Trim()
-                    : $"Verified NestWatch sitter based in {area}.",
+                Bio = string.IsNullOrWhiteSpace(user.AppliedSitterBio)
+                    ? $"Verified NestWatch sitter based in {user.Location}."
+                    : user.AppliedSitterBio,
                 PhotoUrl = photo
             };
 
-            _sitters.Add(newProfile);
+            _sitters.Add(created);
             SaveSittersLocked();
-            return newProfile;
+            return created;
         }
     }
 
-    public static void UpdateSitterPhoto(int sitterId, string photoUrl)
+    public static void UpdateSitterPhoto(int sitterProfileId, string photoUrl)
     {
         if (string.IsNullOrWhiteSpace(photoUrl)) return;
+
         lock (StoreLock)
         {
             _sitters ??= LoadSitters();
-            var profile = _sitters.FirstOrDefault(s => s.Id == sitterId);
-            if (profile is null) return;
-
-            profile.PhotoUrl = photoUrl;
-            SaveSittersLocked();
-        }
-    }
-
-    public static void UpdateSitterProfile(
-        int sitterId,
-        int age,
-        string location,
-        string bio,
-        List<string> sittingTypes,
-        double? latitude = null,
-        double? longitude = null,
-        string? photoUrl = null)
-    {
-        lock (StoreLock)
-        {
-            _sitters ??= LoadSitters();
-            var profile = _sitters.FirstOrDefault(s => s.Id == sitterId);
-            if (profile is null) return;
-
-            profile.Age = Math.Clamp(age, 18, 85);
-            profile.Location = string.IsNullOrWhiteSpace(location) ? profile.Location : location.Trim();
-            if (latitude is not null && longitude is not null)
+            var sitter = _sitters.FirstOrDefault(s => s.Id == sitterProfileId);
+            if (sitter is not null)
             {
-                profile.Latitude = latitude;
-                profile.Longitude = longitude;
+                sitter.PhotoUrl = photoUrl;
+                SaveSittersLocked();
             }
-            if (!string.IsNullOrWhiteSpace(photoUrl))
+
+            _bookings ??= LoadBookings();
+            bool updatedBookings = false;
+            foreach (var booking in _bookings.Where(b => b.Sitter.Id == sitterProfileId))
             {
-                profile.PhotoUrl = photoUrl;
+                booking.Sitter.PhotoUrl = photoUrl;
+                updatedBookings = true;
             }
-            profile.Bio = string.IsNullOrWhiteSpace(bio) ? profile.Bio : bio.Trim();
-            profile.SittingTypes = sittingTypes.Any() ? sittingTypes : new() { "House Sitting" };
-            SaveSittersLocked();
-        }
-    }
-
-    public static void UpdateSitterAvailableDates(int sitterId, IEnumerable<DateOnly> dates)
-    {
-        lock (StoreLock)
-        {
-            _sitters ??= LoadSitters();
-            var profile = _sitters.FirstOrDefault(s => s.Id == sitterId);
-            if (profile is null) return;
-
-            profile.AvailableDates = dates
-                .Distinct()
-                .OrderBy(d => d)
-                .ToList();
-            SaveSittersLocked();
-        }
-    }
-
-    public static void RemoveSitterProfile(int? sitterId)
-    {
-        if (sitterId is null) return;
-        lock (StoreLock)
-        {
-            _sitters ??= LoadSitters();
-            var profile = _sitters.FirstOrDefault(s => s.Id == sitterId.Value);
-            if (profile is not null)
+            if (updatedBookings)
             {
-                _sitters.Remove(profile);
+                SaveBookingsLocked();
+            }
+        }
+    }
+
+    public static void RemoveSitterProfile(int? sitterProfileId)
+    {
+        if (sitterProfileId is null) return;
+
+        lock (StoreLock)
+        {
+            _sitters ??= LoadSitters();
+            var target = _sitters.FirstOrDefault(s => s.Id == sitterProfileId.Value);
+            if (target is not null)
+            {
+                _sitters.Remove(target);
                 SaveSittersLocked();
             }
         }
@@ -601,114 +365,204 @@ public static class NestWatchStore
 
     public static void SyncSittersWithUsers(IEnumerable<UserAccount> users)
     {
-        bool changed = false;
-        foreach (var user in users.Where(u => u.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase)))
+        lock (StoreLock)
         {
-            var profile = EnsureSitterProfileForUser(user);
-            if (user.SitterProfileId != profile.Id)
+            _sitters ??= LoadSitters();
+            bool changed = false;
+
+            foreach (var user in users.Where(u => u.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase)))
             {
-                user.SitterProfileId = profile.Id;
-                changed = true;
+                var profile = EnsureSitterProfileForUser(user);
+                if (user.SitterProfileId != profile.Id)
+                {
+                    user.SitterProfileId = profile.Id;
+                    changed = true;
+                }
             }
-        }
 
-        if (changed)
-        {
-            UserAccount.SaveUsers();
-        }
-    }
-
-    public static void RequestSitter(
-        SitterProfile sitter,
-        string sittingType,
-        string stayType,
-        double distanceKm,
-        DateOnly startDate,
-        DateOnly endDate,
-        string notes,
-        UserAccount customer)
-    {
-        if (endDate < startDate)
-        {
-            endDate = startDate;
-        }
-
-        double cleanKm = Math.Max(0, Math.Round(distanceKm, 1));
-        var quote = NestWatchPricing.CalculateQuote(
-            sittingType,
-            stayType,
-            cleanKm,
-            startDate,
-            endDate);
-
-        string distLabel = cleanKm <= NestWatchPricing.FreeDistanceKm
-            ? $"{cleanKm:0.#} km (Within 10 km free radius)"
-            : $"{cleanKm:0.#} km ({quote.ChargeableDistanceKm:0.#} km chargeable @ R {NestWatchPricing.PricePerKmAfterFree:0.00}/km)";
-
-        lock (StoreLock)
-        {
-            _bookings ??= LoadBookings();
-            _bookings.Insert(0, new SittingBooking
+            if (changed)
             {
-                Id = _bookings.Any() ? _bookings.Max(b => b.Id) + 1 : 101,
-                SitterId = sitter.Id,
-                CustomerEmail = customer.Email,
-                CustomerName = customer.FullName,
-                CustomerPhone = customer.PhoneNumber,
-                CustomerLocation = customer.Location,
-                SittingType = sittingType,
-                StayType = stayType,
-                FoodOption = "Discussed between Sitter & Customer",
-                DistanceKm = cleanKm,
-                DistanceOption = distLabel,
-                TotalPrice = quote.TotalAmount,
-                DepositAmount = quote.DepositAmount,
-                AcceptedClientTerms = true,
-                StartDate = startDate,
-                EndDate = endDate,
-                Notes = string.IsNullOrWhiteSpace(notes) ? "Standard sitting request." : notes.Trim(),
-                IsCompleted = false
-            });
-            SaveBookingsLocked();
-        }
-    }
-
-    public static void RequestCancellation(int bookingId, string? reason)
-    {
-        lock (StoreLock)
-        {
-            _bookings ??= LoadBookings();
-            var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
-            if (booking is not null && !booking.IsCompleted)
-            {
-                booking.CancellationRequested = true;
-                booking.CancellationReason = string.IsNullOrWhiteSpace(reason)
-                    ? "Client requested cancellation discussion with Admin."
-                    : reason.Trim();
-                SaveBookingsLocked();
+                UserAccount.SaveUsers();
             }
         }
     }
 
-    public static void ResolveCancellation(int bookingId, bool approveRemoval)
+    public static List<DateOnly> GetOpenAvailableDates(int sitterId, IEnumerable<DateOnly>? availableDates = null)
     {
         lock (StoreLock)
         {
+            _sitters ??= LoadSitters();
             _bookings ??= LoadBookings();
-            var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
-            if (booking is null) return;
 
-            if (approveRemoval)
+            var sourceDates = availableDates
+                ?? _sitters.FirstOrDefault(s => s.Id == sitterId)?.AvailableDates
+                ?? Enumerable.Empty<DateOnly>();
+
+            var activeBookings = _bookings
+                .Where(b => b.Sitter.Id == sitterId && !b.IsCompleted)
+                .ToList();
+
+            return sourceDates
+                .Distinct()
+                .Where(d => !activeBookings.Any(b => d >= b.StartDate && d <= b.EndDate))
+                .OrderBy(d => d)
+                .ToList();
+        }
+    }
+
+    public static List<DateOnly> GetOpenAvailableDates(SitterProfile sitter)
+        => GetOpenAvailableDates(sitter.Id, sitter.AvailableDates);
+
+    public static List<DateOnly> GetOpenAvailableDates(int sitterId, DateOnly minDate)
+        => GetOpenAvailableDates(sitterId).Where(d => d >= minDate).ToList();
+
+    public static List<DateOnly> GetOpenAvailableDates(SitterProfile sitter, DateOnly minDate)
+        => GetOpenAvailableDates(sitter.Id, sitter.AvailableDates).Where(d => d >= minDate).ToList();
+
+    public static string FormatOpenAvailableDates(SitterProfile sitter, bool includeYear = true, string? fallbackText = null)
+    {
+        var openDates = GetOpenAvailableDates(sitter.Id, sitter.AvailableDates);
+        if (openDates.Count == 0)
+            return string.IsNullOrWhiteSpace(fallbackText) ? "No open dates available" : fallbackText;
+
+        return FormatDateRanges(openDates, maxRanges: null, includeYear: includeYear);
+    }
+
+    public static string FormatOpenAvailableDates(int sitterId, bool includeYear = true, string? fallbackText = null)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), includeYear, fallbackText);
+
+    public static string FormatOpenAvailableDates(SitterProfile sitter, int maxRanges, bool includeYear = true, string? fallbackText = null)
+    {
+        var openDates = GetOpenAvailableDates(sitter.Id, sitter.AvailableDates);
+        if (openDates.Count == 0)
+            return string.IsNullOrWhiteSpace(fallbackText) ? "No open dates available" : fallbackText;
+
+        return FormatDateRanges(openDates, maxRanges, includeYear);
+    }
+
+    public static string FormatOpenAvailableDates(int sitterId, int maxRanges, bool includeYear = true, string? fallbackText = null)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), maxRanges, includeYear, fallbackText);
+
+    public static string FormatOpenAvailableDates(SitterProfile sitter, DateOnly minDate, bool includeYear = true, string? fallbackText = null)
+    {
+        var openDates = GetOpenAvailableDates(sitter.Id, minDate);
+        if (openDates.Count == 0)
+            return string.IsNullOrWhiteSpace(fallbackText) ? "No open dates available" : fallbackText;
+
+        return FormatDateRanges(openDates, maxRanges: null, includeYear: includeYear);
+    }
+
+    public static string FormatOpenAvailableDates(int sitterId, DateOnly minDate, bool includeYear = true, string? fallbackText = null)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), minDate, includeYear, fallbackText);
+
+    public static string FormatOpenAvailableDates(SitterProfile sitter, IEnumerable<DateOnly> availableDates, bool includeYear = true, string? fallbackText = null)
+    {
+        var openDates = GetOpenAvailableDates(sitter.Id, availableDates);
+        if (openDates.Count == 0)
+            return string.IsNullOrWhiteSpace(fallbackText) ? "No open dates available" : fallbackText;
+
+        return FormatDateRanges(openDates, maxRanges: null, includeYear: includeYear);
+    }
+
+    public static string FormatOpenAvailableDates(int sitterId, IEnumerable<DateOnly> availableDates, bool includeYear = true, string? fallbackText = null)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), availableDates, includeYear, fallbackText);
+
+    public static string FormatOpenAvailableDates(SitterProfile sitter, string? fallbackText, bool includeYear = true)
+        => FormatOpenAvailableDates(sitter, includeYear, fallbackText);
+
+    public static string FormatOpenAvailableDates(int sitterId, string? fallbackText, bool includeYear = true)
+        => FormatOpenAvailableDates(GetSitterById(sitterId), includeYear, fallbackText);
+
+    private static string FormatDateRanges(List<DateOnly> sortedDates, int? maxRanges, bool includeYear = true)
+    {
+        var ranges = new List<string>();
+        int i = 0;
+
+        while (i < sortedDates.Count)
+        {
+            var start = sortedDates[i];
+            var end = start;
+
+            while (i + 1 < sortedDates.Count && sortedDates[i + 1] == end.AddDays(1))
             {
-                _bookings.Remove(booking);
+                i++;
+                end = sortedDates[i];
+            }
+
+            if (start == end)
+            {
+                ranges.Add(includeYear ? start.ToString("dd MMM yyyy") : start.ToString("dd MMM"));
+            }
+            else if (!includeYear)
+            {
+                ranges.Add($"{start:dd MMM} – {end:dd MMM}");
+            }
+            else if (start.Year == end.Year)
+            {
+                ranges.Add($"{start:dd MMM} – {end:dd MMM yyyy}");
             }
             else
             {
-                booking.CancellationRequested = false;
-                booking.CancellationReason = string.Empty;
+                ranges.Add($"{start:dd MMM yyyy} – {end:dd MMM yyyy}");
             }
 
+            i++;
+        }
+
+        if (maxRanges.HasValue && ranges.Count > maxRanges.Value)
+        {
+            int extra = ranges.Count - maxRanges.Value;
+            return $"{string.Join(", ", ranges.Take(maxRanges.Value))} (+{extra} more)";
+        }
+
+        return string.Join(", ", ranges);
+    }
+
+    public static SittingBooking RequestSitter(
+        SitterProfile sitter,
+        string sittingType,
+        DateOnly startDate,
+        DateOnly endDate,
+        int hoursPerDay,
+        double distanceKm,
+        string notes,
+        UserAccount? customer = null)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            if (endDate < startDate) endDate = startDate;
+
+            var quote = NestWatchPricing.CalculateQuote(sittingType, startDate, endDate, hoursPerDay, distanceKm);
+            string scheduledLabel = startDate == endDate
+                ? startDate.ToString("dd MMM yyyy")
+                : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";
+
+            int nextId = _bookings.Any() ? _bookings.Max(b => b.Id) + 1 : 101;
+            var booking = new SittingBooking
+            {
+                Id = nextId,
+                Sitter = sitter,
+                CustomerUserId = customer?.Id,
+                CustomerName = customer?.FullName ?? "Client",
+                CustomerEmail = customer?.Email ?? string.Empty,
+                CustomerPhone = customer?.PhoneNumber ?? string.Empty,
+                CustomerLocation = customer?.Location ?? string.Empty,
+                SittingType = sittingType,
+                StartDate = startDate,
+                EndDate = endDate,
+                HoursPerDay = quote.HoursPerDay,
+                ScheduledDate = scheduledLabel,
+                DistanceKm = quote.TotalDistanceKm,
+                TravelFee = quote.TravelFee,
+                TotalPrice = quote.TotalAmount,
+                Notes = string.IsNullOrWhiteSpace(notes) ? "Standard sitting request." : notes.Trim(),
+                IsCompleted = false
+            };
+
+            _bookings.Insert(0, booking);
             SaveBookingsLocked();
+            return booking;
         }
     }
 
@@ -721,7 +575,54 @@ public static class NestWatchStore
             if (booking is not null)
             {
                 booking.IsCompleted = true;
+                SaveBookingsLocked();
+            }
+        }
+    }
+
+    public static void RequestCancellation(int bookingId, string? reason = null)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
+            if (booking is not null && !booking.IsCompleted)
+            {
+                booking.CancellationRequested = true;
+                booking.CancellationReason = string.IsNullOrWhiteSpace(reason)
+                    ? "Client requested cancellation."
+                    : reason.Trim();
+                SaveBookingsLocked();
+            }
+        }
+    }
+
+    public static void ApproveCancellation(int bookingId)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
+            if (booking is not null)
+            {
+                _bookings.Remove(booking);
+                SaveBookingsLocked();
+            }
+        }
+    }
+
+    public static void CancelBooking(int bookingId) => ApproveCancellation(bookingId);
+
+    public static void DismissCancellationRequest(int bookingId)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
+            if (booking is not null)
+            {
                 booking.CancellationRequested = false;
+                booking.CancellationReason = null;
                 SaveBookingsLocked();
             }
         }
@@ -737,117 +638,290 @@ public static class NestWatchStore
             var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
             if (booking is not null)
             {
-                var sitter = _sitters.FirstOrDefault(s => s.Id == booking.SitterId);
-                if (sitter is not null && booking.UserRating is null)
+                var liveSitter = _sitters.FirstOrDefault(s => s.Id == booking.Sitter.Id) ?? booking.Sitter;
+                if (booking.UserRating is null)
                 {
-                    double totalScore = (sitter.Rating * sitter.ReviewCount) + stars;
-                    sitter.ReviewCount += 1;
-                    sitter.Rating = Math.Round(totalScore / sitter.ReviewCount, 1);
+                    double totalScore = (liveSitter.Rating * liveSitter.ReviewCount) + stars;
+                    liveSitter.ReviewCount += 1;
+                    liveSitter.Rating = Math.Round(totalScore / liveSitter.ReviewCount, 1);
+                    booking.Sitter.Rating = liveSitter.Rating;
+                    booking.Sitter.ReviewCount = liveSitter.ReviewCount;
                     SaveSittersLocked();
                 }
 
                 booking.UserRating = stars;
-                booking.UserReview = string.IsNullOrWhiteSpace(review) ? null : review.Trim();
+                booking.UserReview = review;
                 SaveBookingsLocked();
             }
         }
     }
 
-    public static void SaveSitters()
+    public static List<ChatMessage> GetMessagesForBooking(int bookingId)
     {
         lock (StoreLock)
         {
-            _sitters ??= LoadSitters();
-            SaveSittersLocked();
+            _messages ??= LoadMessages();
+            return _messages
+                .Where(m => m.BookingId == bookingId)
+                .OrderBy(m => m.SentAt)
+                .ToList();
+        }
+    }
+
+    public static List<ChatMessage> GetMessagesForSitter(int sitterId)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            _messages ??= LoadMessages();
+
+            var sitterBookingIds = _bookings
+                .Where(b => b.Sitter.Id == sitterId)
+                .Select(b => b.Id)
+                .ToHashSet();
+
+            return _messages
+                .Where(m => sitterBookingIds.Contains(m.BookingId))
+                .OrderBy(m => m.SentAt)
+                .ToList();
+        }
+    }
+
+    public static bool ContainsBlockedNumbers(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return Regex.IsMatch(text, @"\d");
+    }
+
+    public static bool SendBookingMessage(int bookingId, UserAccount sender, string content)
+    {
+        if (string.IsNullOrWhiteSpace(content) || ContainsBlockedNumbers(content))
+            return false;
+
+        lock (StoreLock)
+        {
+            _messages ??= LoadMessages();
+            int nextId = _messages.Any() ? _messages.Max(m => m.Id) + 1 : 1;
+            _messages.Add(new ChatMessage
+            {
+                Id = nextId,
+                BookingId = bookingId,
+                SenderUserId = sender.Id,
+                SenderName = sender.FullName,
+                SenderRole = sender.Role,
+                Content = content.Trim(),
+                SentAt = DateTime.Now
+            });
+            SaveMessagesLocked();
+            return true;
+        }
+    }
+
+    public static void DeleteMessage(int messageId)
+    {
+        lock (StoreLock)
+        {
+            _messages ??= LoadMessages();
+            var target = _messages.FirstOrDefault(m => m.Id == messageId);
+            if (target is not null)
+            {
+                _messages.Remove(target);
+                SaveMessagesLocked();
+            }
         }
     }
 
     private static void SaveSittersLocked()
     {
-        try
-        {
-            if (_sitters is null) return;
-            File.WriteAllText(SittersFilePath, JsonSerializer.Serialize(_sitters, JsonOptions));
-        }
-        catch { }
-    }
+        if (_sitters is null) return;
+        var json = JsonSerializer.Serialize(_sitters, JsonOptions);
 
-    private static void SaveBookingsLocked()
-    {
-        try
+        if (CloudDb.IsConfigured)
         {
-            if (_bookings is null) return;
-            File.WriteAllText(BookingsFilePath, JsonSerializer.Serialize(_bookings, JsonOptions));
+            CloudDb.SaveJson(SittersStoreKey, json);
         }
-        catch { }
-    }
 
-    private static void SaveMessagesLocked()
-    {
         try
         {
-            if (_messages is null) return;
-            File.WriteAllText(MessagesFilePath, JsonSerializer.Serialize(_messages, JsonOptions));
+            File.WriteAllText(SittersFilePath, json);
         }
-        catch { }
+        catch
+        {
+            // Ignore local transient locks
+        }
     }
 
     private static List<SitterProfile> LoadSitters()
     {
+        if (CloudDb.IsConfigured)
+        {
+            var cloudJson = CloudDb.LoadJson(SittersStoreKey);
+            if (!string.IsNullOrWhiteSpace(cloudJson))
+            {
+                try
+                {
+                    var cloudLoaded = JsonSerializer.Deserialize<List<SitterProfile>>(cloudJson, JsonOptions);
+                    if (cloudLoaded is not null)
+                    {
+                        return cloudLoaded;
+                    }
+                }
+                catch
+                {
+                    // Fall through
+                }
+            }
+        }
+
         try
         {
             if (File.Exists(SittersFilePath))
             {
-                var loaded = JsonSerializer.Deserialize<List<SitterProfile>>(File.ReadAllText(SittersFilePath), JsonOptions);
-                if (loaded is not null) return loaded;
+                var json = File.ReadAllText(SittersFilePath);
+                var loaded = JsonSerializer.Deserialize<List<SitterProfile>>(json, JsonOptions);
+                if (loaded is not null)
+                {
+                    return loaded;
+                }
             }
         }
-        catch { }
+        catch
+        {
+            // Ignore
+        }
 
-        _sitters = new List<SitterProfile>();
-        SaveSittersLocked();
-        return _sitters;
+        return new List<SitterProfile>();
+    }
+
+    private static void SaveBookingsLocked()
+    {
+        if (_bookings is null) return;
+        var json = JsonSerializer.Serialize(_bookings, JsonOptions);
+
+        if (CloudDb.IsConfigured)
+        {
+            CloudDb.SaveJson(BookingsStoreKey, json);
+        }
+
+        try
+        {
+            File.WriteAllText(BookingsFilePath, json);
+        }
+        catch
+        {
+            // Ignore local transient locks
+        }
     }
 
     private static List<SittingBooking> LoadBookings()
     {
+        if (CloudDb.IsConfigured)
+        {
+            var cloudJson = CloudDb.LoadJson(BookingsStoreKey);
+            if (!string.IsNullOrWhiteSpace(cloudJson))
+            {
+                try
+                {
+                    var cloudLoaded = JsonSerializer.Deserialize<List<SittingBooking>>(cloudJson, JsonOptions);
+                    if (cloudLoaded is not null)
+                    {
+                        return cloudLoaded;
+                    }
+                }
+                catch
+                {
+                    // Fall through
+                }
+            }
+        }
+
         try
         {
             if (File.Exists(BookingsFilePath))
             {
-                var loaded = JsonSerializer.Deserialize<List<SittingBooking>>(File.ReadAllText(BookingsFilePath), JsonOptions);
-                if (loaded is not null) return loaded;
+                var json = File.ReadAllText(BookingsFilePath);
+                var loaded = JsonSerializer.Deserialize<List<SittingBooking>>(json, JsonOptions);
+                if (loaded is not null)
+                {
+                    return loaded;
+                }
             }
         }
-        catch { }
+        catch
+        {
+            // Ignore
+        }
 
-        _bookings = new List<SittingBooking>();
-        SaveBookingsLocked();
-        return _bookings;
+        return new List<SittingBooking>();
     }
 
-    private static List<SittingMessage> LoadMessages()
+    private static void SaveMessagesLocked()
     {
+        if (_messages is null) return;
+        var json = JsonSerializer.Serialize(_messages, JsonOptions);
+
+        if (CloudDb.IsConfigured)
+        {
+            CloudDb.SaveJson(MessagesStoreKey, json);
+        }
+
+        try
+        {
+            File.WriteAllText(MessagesFilePath, json);
+        }
+        catch
+        {
+            // Ignore local transient locks
+        }
+    }
+
+    private static List<ChatMessage> LoadMessages()
+    {
+        if (CloudDb.IsConfigured)
+        {
+            var cloudJson = CloudDb.LoadJson(MessagesStoreKey);
+            if (!string.IsNullOrWhiteSpace(cloudJson))
+            {
+                try
+                {
+                    var cloudLoaded = JsonSerializer.Deserialize<List<ChatMessage>>(cloudJson, JsonOptions);
+                    if (cloudLoaded is not null)
+                    {
+                        return cloudLoaded;
+                    }
+                }
+                catch
+                {
+                    // Fall through
+                }
+            }
+        }
+
         try
         {
             if (File.Exists(MessagesFilePath))
             {
-                var loaded = JsonSerializer.Deserialize<List<SittingMessage>>(File.ReadAllText(MessagesFilePath), JsonOptions);
-                if (loaded is not null) return loaded;
+                var json = File.ReadAllText(MessagesFilePath);
+                var loaded = JsonSerializer.Deserialize<List<ChatMessage>>(json, JsonOptions);
+                if (loaded is not null)
+                {
+                    return loaded;
+                }
             }
         }
-        catch { }
+        catch
+        {
+            // Ignore
+        }
 
-        _messages = new List<SittingMessage>();
-        SaveMessagesLocked();
-        return _messages;
+        return new List<ChatMessage>();
     }
 
     private static string GetInitials(string fullName)
     {
-        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return "NW";
-        if (parts.Length == 1) return parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(fullName)) return "NW";
+        var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1) return parts[0][..1].ToUpperInvariant();
         return $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
