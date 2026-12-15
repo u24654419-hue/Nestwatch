@@ -1,14 +1,14 @@
 using BlazorApp1.Components;
 using Microsoft.AspNetCore.DataProtection;
-using The Household Au Pair.Models;
-using The Household Au Pair.Services;
+using NestWatch.Models;
+using NestWatch.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 if (CloudDb.IsConfigured)
 {
     builder.Services.AddDataProtection()
-        .SetApplicationName("The Household Au Pair")
+        .SetApplicationName("NestWatch")
         .AddKeyManagementOptions(options =>
         {
             options.XmlRepository = new CloudXmlKeyRepository();
