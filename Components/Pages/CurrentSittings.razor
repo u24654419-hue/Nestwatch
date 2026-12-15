@@ -37,7 +37,7 @@ else
     <div class="row g-4">
         @foreach (var item in activeBookings)
         {
-            var thread = The Household Au PairStore.GetMessagesForBooking(item.Id);
+            var thread = NestWatchStore.GetMessagesForBooking(item.Id);
 
             <div class="col-md-6">
                 <div class="p-4 bg-white rounded-4 border shadow-sm h-100 d-flex flex-column">
@@ -158,7 +158,7 @@ else
                             💬 Message Sitter (@thread.Count)
                         </button>
                         <button class="btn btn-outline-success fw-semibold"
-                                @onclick="() => The Household Au PairStore.CompleteBooking(item.Id)">
+                                @onclick="() => NestWatchStore.CompleteBooking(item.Id)">
                             ✓ Mark Completed
                         </button>
                         @if (!item.CancellationRequested && CancellingBookingId != item.Id)
@@ -185,8 +185,8 @@ else
     private string? ChatError;
 
     private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
-        ? The Household Au PairStore.Bookings
-        : The Household Au PairStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+        ? NestWatchStore.Bookings
+        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {
@@ -207,7 +207,7 @@ else
     {
         if (Session.CurrentUser is null) return;
 
-        var err = The Household Au PairStore.SendBookingMessage(bookingId, "Customer", Session.CurrentUser.FullName, NewChatMessage);
+        var err = NestWatchStore.SendBookingMessage(bookingId, "Customer", Session.CurrentUser.FullName, NewChatMessage);
         if (!string.IsNullOrEmpty(err))
         {
             ChatError = err;
@@ -227,7 +227,7 @@ else
 
     private void SendCancellationToAdmin(int bookingId)
     {
-        The Household Au PairStore.RequestCancellation(bookingId, CancellationReasonInput);
+        NestWatchStore.RequestCancellation(bookingId, CancellationReasonInput);
         CancellingBookingId = null;
         CancellationReasonInput = "";
         StatusMessage = "Your cancellation request has been sent to the Admin for discussion.";

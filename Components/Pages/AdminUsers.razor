@@ -64,7 +64,7 @@
                                 <select class="form-select form-select-sm"
                                         value="@(user.SitterProfileId ?? 1)"
                                         @onchange="(e) => ChangeLinkedSitter(user, e.Value?.ToString())">
-                                    @foreach (var s in The Household Au PairStore.Sitters)
+                                    @foreach (var s in NestWatchStore.Sitters)
                                     {
                                         <option value="@s.Id">@s.Name</option>
                                     }
@@ -100,7 +100,7 @@
         }
 
         UserAccount.ReloadFromDisk();
-        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 
     private void ChangeRole(UserAccount user, string? role)
@@ -109,13 +109,13 @@
 
         if (role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
         {
-            var profile = The Household Au PairStore.EnsureSitterProfileForUser(user);
+            var profile = NestWatchStore.EnsureSitterProfileForUser(user);
             UserAccount.UpdateUserRole(user.Id, "Sitter", profile.Id);
             RoleUpdateMessage = $"Approved {user.FullName} as Sitter and linked profile \"{profile.Name}\".";
         }
         else
         {
-            The Household Au PairStore.RemoveSitterProfile(user.SitterProfileId);
+            NestWatchStore.RemoveSitterProfile(user.SitterProfileId);
             UserAccount.UpdateUserRole(user.Id, role, null);
             RoleUpdateMessage = $"Updated {user.FullName} to {role}.";
         }
@@ -128,7 +128,7 @@
         if (int.TryParse(sitterIdText, out int sitterId))
         {
             UserAccount.UpdateUserRole(user.Id, "Sitter", sitterId);
-            var sitter = The Household Au PairStore.GetSitterById(sitterId);
+            var sitter = NestWatchStore.GetSitterById(sitterId);
             RoleUpdateMessage = $"Linked {user.FullName} to {sitter.Name}.";
             Session.SyncCurrentUserFromDisk();
         }
@@ -138,7 +138,7 @@
     {
         if (user.SitterProfileId is not null)
         {
-            The Household Au PairStore.RemoveSitterProfile(user.SitterProfileId);
+            NestWatchStore.RemoveSitterProfile(user.SitterProfileId);
         }
         UserAccount.DeleteUser(user.Id);
         RoleUpdateMessage = $"Removed {user.FullName}.";

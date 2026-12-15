@@ -112,7 +112,7 @@
 @code {
     private string? ActionMessage;
 
-    private List<SittingBooking> CancellationRequests => The Household Au PairStore.Bookings
+    private List<SittingBooking> CancellationRequests => NestWatchStore.Bookings
         .Where(b => !b.IsCompleted && b.CancellationRequested)
         .ToList();
 
@@ -133,19 +133,19 @@
 
     private void ApproveCancellation(SittingBooking booking)
     {
-        The Household Au PairStore.ResolveCancellation(booking.Id, true);
+        NestWatchStore.ResolveCancellation(booking.Id, true);
         ActionMessage = $"Cancelled and removed booking for {booking.CustomerName}.";
     }
 
     private void KeepBooking(SittingBooking booking)
     {
-        The Household Au PairStore.ResolveCancellation(booking.Id, false);
+        NestWatchStore.ResolveCancellation(booking.Id, false);
         ActionMessage = $"Kept booking for {booking.CustomerName} active.";
     }
 
     private void ApproveSitter(UserAccount applicant)
     {
-        var profile = The Household Au PairStore.EnsureSitterProfileForUser(applicant);
+        var profile = NestWatchStore.EnsureSitterProfileForUser(applicant);
         UserAccount.UpdateUserRole(applicant.Id, "Sitter", profile.Id);
         Session.SyncCurrentUserFromDisk();
         ActionMessage = $"Approved {applicant.FullName} as a Sitter and activated their profile.";

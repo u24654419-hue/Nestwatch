@@ -3,7 +3,7 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Npgsql;
 
-namespace The Household Au Pair.Models;
+namespace NestWatch.Models;
 
 public static class CloudDb
 {

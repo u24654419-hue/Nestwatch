@@ -99,8 +99,8 @@ else
     private string? ReviewText;
 
     private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
-        ? The Household Au PairStore.Bookings
-        : The Household Au PairStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+        ? NestWatchStore.Bookings
+        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {
@@ -119,7 +119,7 @@ else
 
     private void SubmitRating(int bookingId)
     {
-        The Household Au PairStore.RateBooking(bookingId, SelectedStars, ReviewText);
+        NestWatchStore.RateBooking(bookingId, SelectedStars, ReviewText);
         RatingBookingId = null;
     }
 }

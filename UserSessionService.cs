@@ -1,6 +1,6 @@
-using The Household Au Pair.Models;
+using NestWatch.Models;
 
-namespace The Household Au Pair.Services;
+namespace NestWatch.Services;
 
 public class UserSessionService
 {

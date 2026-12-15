@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace The Household Au Pair.Models;
+namespace NestWatch.Models;
 
-public static class The Household Au PairPricing
+public static class NestWatchPricing
 {
     public const double FreeTravelKm = 10.0;
     public const decimal PricePerKmAfterFree = 3.50m;
@@ -249,7 +249,7 @@ public class ChatMessage
     public DateTime SentAt { get; set; } = DateTime.Now;
 }
 
-public static class The Household Au PairStore
+public static class NestWatchStore
 {
     private const string SittersStoreKey = "sitters";
     private const string BookingsStoreKey = "bookings";
@@ -746,7 +746,7 @@ public static class The Household Au PairStore
             _bookings ??= LoadBookings();
             if (endDate < startDate) endDate = startDate;
 
-            var quote = The Household Au PairPricing.CalculateQuote(sittingType, stayType, distanceKm, startDate, endDate);
+            var quote = NestWatchPricing.CalculateQuote(sittingType, stayType, distanceKm, startDate, endDate);
             string scheduledLabel = startDate == endDate
                 ? startDate.ToString("dd MMM yyyy")
                 : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";
@@ -803,7 +803,7 @@ public static class The Household Au PairStore
             _bookings ??= LoadBookings();
             if (endDate < startDate) endDate = startDate;
 
-            var quote = The Household Au PairPricing.CalculateQuote(sittingType, startDate, endDate, hoursPerDay, distanceKm);
+            var quote = NestWatchPricing.CalculateQuote(sittingType, startDate, endDate, hoursPerDay, distanceKm);
             string scheduledLabel = startDate == endDate
                 ? startDate.ToString("dd MMM yyyy")
                 : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";

@@ -100,7 +100,7 @@
 @if (SelectedSitterForBooking is not null)
 {
     var quote = CurrentQuote;
-    var openSlotsDisplay = The Household Au PairStore.FormatOpenAvailableDates(
+    var openSlotsDisplay = NestWatchStore.FormatOpenAvailableDates(
         SelectedSitterForBooking.Id,
         Today,
         includeYear: true);
@@ -209,7 +209,7 @@
     </div>
 }
 
-@if (!The Household Au PairStore.Sitters.Any())
+@if (!NestWatchStore.Sitters.Any())
 {
     <div class="p-5 text-center bg-white rounded-4 border shadow-sm">
         <h5>No sitters available yet</h5>
@@ -291,7 +291,7 @@ else
     private string? BookingConfirmation;
     private string? BookingError;
 
-    private BookingQuote CurrentQuote => The Household Au PairPricing.CalculateQuote(
+    private BookingQuote CurrentQuote => NestWatchPricing.CalculateQuote(
         BookingType,
         StayType,
         CalculatedDistanceKm,
@@ -305,7 +305,7 @@ else
 
     private bool HasActiveFilters => ActiveFilterCount > 0;
 
-    private IEnumerable<SitterProfile> FilteredSitters => The Household Au PairStore.Sitters.Where(s =>
+    private IEnumerable<SitterProfile> FilteredSitters => NestWatchStore.Sitters.Where(s =>
         (string.IsNullOrEmpty(SelectedType) || s.SittingTypes.Contains(SelectedType)) &&
         (string.IsNullOrWhiteSpace(LocationFilter) ||
             s.Location.Contains(LocationFilter.Trim(), StringComparison.OrdinalIgnoreCase) ||
@@ -328,7 +328,7 @@ else
         }
 
         UserAccount.ReloadFromDisk();
-        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 
     private void ResetFilters()
@@ -344,7 +344,7 @@ else
         BookingType = sitter.SittingTypes.FirstOrDefault() ?? "House Sitting";
         StayType = "2 Times Per Day Visit (No Sleepover)";
 
-        var openDates = The Household Au PairStore.GetOpenAvailableDates(sitter.Id, Today);
+        var openDates = NestWatchStore.GetOpenAvailableDates(sitter.Id, Today);
         if (openDates.Any())
         {
             BookingStartDate = openDates.First();
@@ -414,13 +414,13 @@ else
             return;
         }
 
-        if (!The Household Au PairStore.AreDatesAvailable(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
+        if (!NestWatchStore.AreDatesAvailable(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
         {
             BookingError = $"{SelectedSitterForBooking.Name} is not available for all of those dates. Please pick dates from their available slots.";
             return;
         }
 
-        if (The Household Au PairStore.HasDateConflict(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
+        if (NestWatchStore.HasDateConflict(SelectedSitterForBooking.Id, BookingStartDate, BookingEndDate))
         {
             BookingError = $"{SelectedSitterForBooking.Name} already has an active sitting booked during those dates.";
             return;
@@ -436,7 +436,7 @@ else
             Session.SyncCurrentUserFromDisk();
         }
 
-        The Household Au PairStore.RequestSitter(
+        NestWatchStore.RequestSitter(
             SelectedSitterForBooking,
             BookingType,
             StayType,

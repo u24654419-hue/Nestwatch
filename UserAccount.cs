@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 
-namespace The Household Au Pair.Models;
+namespace NestWatch.Models;
 
 public class UserAccount
 {
@@ -15,7 +15,7 @@ public class UserAccount
 
     private static List<UserAccount>? _cachedUsers;
 
-    public static string FilePath => Path.Combine(The Household Au PairStore.ResolveDataDirectory(), "users.json");
+    public static string FilePath => Path.Combine(NestWatchStore.ResolveDataDirectory(), "users.json");
 
     public static List<UserAccount> RegisteredUsers
     {

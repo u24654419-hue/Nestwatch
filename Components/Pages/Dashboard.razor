@@ -23,7 +23,7 @@
     <div class="col-md-4">
         <div class="p-4 rounded-4 bg-white border shadow-sm h-100">
             <div style="font-size: 0.85rem; font-weight: 700; color: #0f766e; text-transform: uppercase;">Available Sitters</div>
-            <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a;">@The Household Au PairStore.Sitters.Count</div>
+            <div style="font-size: 2.2rem; font-weight: 800; color: #0f172a;">@NestWatchStore.Sitters.Count</div>
             <p class="small text-muted mb-3">Verified sitters in your area ready to help.</p>
             <a href="/request-sitting" class="btn btn-sm text-white fw-semibold" style="background-color: #0f766e;">Browse Sitters & Rates →</a>
         </div>
@@ -63,8 +63,8 @@
 
 @code {
     private IEnumerable<SittingBooking> MyBookings => Session.CurrentUser is null
-        ? The Household Au PairStore.Bookings
-        : The Household Au PairStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
+        ? NestWatchStore.Bookings
+        : NestWatchStore.Bookings.Where(b => b.CustomerEmail.Equals(Session.CurrentUser.Email, StringComparison.OrdinalIgnoreCase));
 
     protected override void OnInitialized()
     {

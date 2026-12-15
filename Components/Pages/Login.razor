@@ -66,7 +66,7 @@
     private void HandleLogin()
     {
         UserAccount.ReloadFromDisk();
-        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
 
         var matchingUser = UserAccount.RegisteredUsers.FirstOrDefault(u =>
             u.Email.Equals(LoginModel.Email.Trim(), StringComparison.OrdinalIgnoreCase) &&

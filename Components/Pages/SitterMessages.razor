@@ -33,7 +33,7 @@
         <div class="row g-3">
             @foreach (var booking in MyBookings)
             {
-                var messages = The Household Au PairStore.GetMessagesForBooking(booking.Id);
+                var messages = NestWatchStore.GetMessagesForBooking(booking.Id);
                 string draft = DraftMessages.TryGetValue(booking.Id, out var val) ? val : "";
 
                 <div class="col-lg-6">
@@ -94,10 +94,10 @@
 
 <!-- 2. ACTIVE The Household Au Pair SITTERS DIRECTORY -->
 <div class="p-4 bg-white rounded-4 border shadow-sm">
-    <h4 class="fw-bold mb-1" style="color: #0f172a;">👥 Active The Household Au Pair Sitters (@The Household Au PairStore.Sitters.Count)</h4>
+    <h4 class="fw-bold mb-1" style="color: #0f172a;">👥 Active The Household Au Pair Sitters (@NestWatchStore.Sitters.Count)</h4>
     <p class="text-muted small mb-3">Verified sitters currently active on the platform.</p>
 
-    @if (!The Household Au PairStore.Sitters.Any())
+    @if (!NestWatchStore.Sitters.Any())
     {
         <div class="p-3 rounded-3 text-muted small" style="background-color: #f8fafc;">
             No active sitter profiles listed yet.
@@ -106,7 +106,7 @@
     else
     {
         <div class="row g-3">
-            @foreach (var sitter in The Household Au PairStore.Sitters)
+            @foreach (var sitter in NestWatchStore.Sitters)
             {
                 <div class="col-md-6 col-lg-4">
                     <div class="p-3 rounded-4 border h-100" style="background-color: #f8fafc;">
@@ -144,18 +144,18 @@
 
             if (user.SitterProfileId is not null)
             {
-                var byId = The Household Au PairStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
+                var byId = NestWatchStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
                 if (byId is not null) return byId;
             }
 
-            return The Household Au PairStore.Sitters.FirstOrDefault(s =>
+            return NestWatchStore.Sitters.FirstOrDefault(s =>
                 s.Name.Equals(user.FullName, StringComparison.OrdinalIgnoreCase));
         }
     }
 
     private List<SittingBooking> MyBookings => MyProfile is null
         ? new()
-        : The Household Au PairStore.Bookings
+        : NestWatchStore.Bookings
             .Where(b => b.SitterId == MyProfile.Id)
             .OrderByDescending(b => b.Id)
             .ToList();
@@ -169,7 +169,7 @@
         }
 
         UserAccount.ReloadFromDisk();
-        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
     }
 
     private void SendMessage(int bookingId)
@@ -177,7 +177,7 @@
         if (Session.CurrentUser is null) return;
 
         DraftMessages.TryGetValue(bookingId, out var text);
-        var error = The Household Au PairStore.SendBookingMessage(
+        var error = NestWatchStore.SendBookingMessage(
             bookingId,
             "Sitter",
             MyProfile?.Name ?? Session.CurrentUser.FullName,

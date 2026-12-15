@@ -195,7 +195,7 @@
         <div class="row g-3">
             @foreach (var booking in MyAllBookings)
             {
-                var messages = The Household Au PairStore.GetMessagesForBooking(booking.Id);
+                var messages = NestWatchStore.GetMessagesForBooking(booking.Id);
                 string draft = DraftMessages.TryGetValue(booking.Id, out var val) ? val : "";
 
                 <div class="col-md-6">
@@ -257,7 +257,7 @@
                         @if (!booking.IsCompleted)
                         {
                             <button class="btn btn-outline-success btn-sm mt-auto fw-semibold"
-                                    @onclick="() => The Household Au PairStore.CompleteBooking(booking.Id)">
+                                    @onclick="() => NestWatchStore.CompleteBooking(booking.Id)">
                                 ✓ Mark Sitting as Completed
                             </button>
                         }
@@ -305,18 +305,18 @@
 
             if (user.SitterProfileId is not null)
             {
-                var byId = The Household Au PairStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
+                var byId = NestWatchStore.Sitters.FirstOrDefault(s => s.Id == user.SitterProfileId.Value);
                 if (byId is not null) return byId;
             }
 
-            return The Household Au PairStore.Sitters.FirstOrDefault(s =>
+            return NestWatchStore.Sitters.FirstOrDefault(s =>
                 s.Name.Equals(user.FullName, StringComparison.OrdinalIgnoreCase));
         }
     }
 
     private List<SittingBooking> MyAllBookings => MyProfile is null
         ? new()
-        : The Household Au PairStore.Bookings.Where(b => b.SitterId == MyProfile.Id).ToList();
+        : NestWatchStore.Bookings.Where(b => b.SitterId == MyProfile.Id).ToList();
 
     private List<SittingBooking> MyActiveBookings => MyAllBookings.Where(b => !b.IsCompleted).ToList();
     private List<SittingBooking> MyPastBookings => MyAllBookings.Where(b => b.IsCompleted).ToList();
@@ -334,7 +334,7 @@
         }
 
         UserAccount.ReloadFromDisk();
-        The Household Au PairStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
+        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
 
         if (MyProfile is not null)
         {
@@ -366,7 +366,7 @@
             var base64 = Convert.ToBase64String(ms.ToArray());
             var dataUrl = $"data:image/jpeg;base64,{base64}";
 
-            The Household Au PairStore.UpdateSitterPhoto(MyProfile.Id, dataUrl);
+            NestWatchStore.UpdateSitterPhoto(MyProfile.Id, dataUrl);
             StatusMessage = "Profile photo updated! Customers can now see your new photo when choosing a sitter.";
         }
         catch (Exception ex)
@@ -405,7 +405,7 @@
         if (OfferChild) types.Add("Child Sitting");
         if (OfferDog) types.Add("Dog Sitting");
 
-        The Household Au PairStore.UpdateSitterProfile(
+        NestWatchStore.UpdateSitterProfile(
             MyProfile.Id,
             EditAge,
             EditLocation,
@@ -422,7 +422,7 @@
     {
         if (MyProfile is null) return false;
 
-        return The Household Au PairStore.Bookings.Any(b =>
+        return NestWatchStore.Bookings.Any(b =>
             b.SitterId == MyProfile.Id &&
             !b.IsCompleted &&
             date >= b.StartDate &&
@@ -452,7 +452,7 @@
     private void SaveAvailableDates()
     {
         if (MyProfile is null) return;
-        The Household Au PairStore.UpdateSitterAvailableDates(MyProfile.Id, SelectedDates);
+        NestWatchStore.UpdateSitterAvailableDates(MyProfile.Id, SelectedDates);
         ErrorMessage = null;
         StatusMessage = "Your available dates have been updated.";
     }
@@ -470,7 +470,7 @@
         if (MyProfile is null) return;
 
         DraftMessages.TryGetValue(bookingId, out var text);
-        var error = The Household Au PairStore.SendBookingMessage(bookingId, "Sitter", MyProfile.Name, text ?? "");
+        var error = NestWatchStore.SendBookingMessage(bookingId, "Sitter", MyProfile.Name, text ?? "");
         if (error is not null)
         {
             ErrorMessage = error;
