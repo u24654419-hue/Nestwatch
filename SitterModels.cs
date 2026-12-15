@@ -7,6 +7,7 @@ public static class NestWatchPricing
 {
     public const double FreeTravelKm = 10.0;
     public const decimal PricePerKmAfterFree = 3.50m;
+    public const decimal DepositPercentage = 0.50m;
 
     public static decimal GetHourlyRate(string sittingType)
     {
@@ -16,6 +17,32 @@ public static class NestWatchPricing
             "Dog Sitting" => 95.00m,
             "House Sitting" => 110.00m,
             _ => 100.00m
+        };
+    }
+
+    public static decimal GetDailyStayRate(string sittingType, string stayType)
+    {
+        bool isDayOnly = !string.IsNullOrWhiteSpace(stayType) &&
+                         stayType.Contains("Day", StringComparison.OrdinalIgnoreCase) &&
+                         !stayType.Contains("Overnight", StringComparison.OrdinalIgnoreCase);
+
+        if (isDayOnly)
+        {
+            return sittingType switch
+            {
+                "Child Sitting" => 450.00m,
+                "Dog Sitting" => 300.00m,
+                "House Sitting" => 350.00m,
+                _ => 350.00m
+            };
+        }
+
+        return sittingType switch
+        {
+            "Child Sitting" => 650.00m,
+            "Dog Sitting" => 450.00m,
+            "House Sitting" => 500.00m,
+            _ => 500.00m
         };
     }
 
@@ -40,6 +67,50 @@ public static class NestWatchPricing
 
     public static BookingQuote CalculateQuote(
         string sittingType,
+        string stayType,
+        double distanceKm,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        if (endDate < startDate) endDate = startDate;
+        int days = (endDate.DayNumber - startDate.DayNumber) + 1;
+
+        decimal dailyRate = GetDailyStayRate(sittingType, stayType);
+        decimal staySubtotal = dailyRate * days;
+
+        double totalDistance = Math.Max(0.0, Math.Round(distanceKm, 1));
+        double freeDistance = Math.Min(totalDistance, FreeTravelKm);
+        double chargeableDistance = Math.Max(0.0, Math.Round(totalDistance - FreeTravelKm, 1));
+        decimal distanceFee = Math.Round((decimal)chargeableDistance * PricePerKmAfterFree, 2);
+
+        decimal totalAmount = staySubtotal + distanceFee;
+        decimal depositAmount = Math.Round(totalAmount * DepositPercentage, 2);
+        decimal balanceDue = totalAmount - depositAmount;
+
+        return new BookingQuote
+        {
+            SittingType = sittingType,
+            StayType = string.IsNullOrWhiteSpace(stayType) ? "Overnight Stay" : stayType,
+            Days = days,
+            HoursPerDay = 8,
+            TotalHours = days * 8,
+            HourlyRate = GetHourlyRate(sittingType),
+            DailyStayRate = dailyRate,
+            StaySubtotal = staySubtotal,
+            SittingSubtotal = staySubtotal,
+            TotalDistanceKm = totalDistance,
+            FreeDistanceKm = freeDistance,
+            ChargeableDistanceKm = chargeableDistance,
+            DistanceFee = distanceFee,
+            TravelFee = distanceFee,
+            TotalAmount = totalAmount,
+            DepositAmount = depositAmount,
+            BalanceDue = balanceDue
+        };
+    }
+
+    public static BookingQuote CalculateQuote(
+        string sittingType,
         DateOnly startDate,
         DateOnly endDate,
         int hoursPerDay,
@@ -58,19 +129,28 @@ public static class NestWatchPricing
         double chargeableDistance = Math.Max(0.0, Math.Round(totalDistance - FreeTravelKm, 1));
         decimal travelFee = Math.Round((decimal)chargeableDistance * PricePerKmAfterFree, 2);
 
+        decimal totalAmount = sittingSubtotal + travelFee;
+        decimal depositAmount = Math.Round(totalAmount * DepositPercentage, 2);
+
         return new BookingQuote
         {
             SittingType = sittingType,
+            StayType = "Hourly Sitting",
             Days = days,
             HoursPerDay = safeHours,
             TotalHours = totalHours,
             HourlyRate = hourlyRate,
+            DailyStayRate = hourlyRate * safeHours,
+            StaySubtotal = sittingSubtotal,
             SittingSubtotal = sittingSubtotal,
             TotalDistanceKm = totalDistance,
             FreeDistanceKm = freeDistance,
             ChargeableDistanceKm = chargeableDistance,
+            DistanceFee = travelFee,
             TravelFee = travelFee,
-            TotalAmount = sittingSubtotal + travelFee
+            TotalAmount = totalAmount,
+            DepositAmount = depositAmount,
+            BalanceDue = totalAmount - depositAmount
         };
     }
 }
@@ -78,16 +158,22 @@ public static class NestWatchPricing
 public class BookingQuote
 {
     public string SittingType { get; set; } = string.Empty;
+    public string StayType { get; set; } = string.Empty;
     public int Days { get; set; }
     public int HoursPerDay { get; set; }
     public int TotalHours { get; set; }
     public decimal HourlyRate { get; set; }
+    public decimal DailyStayRate { get; set; }
+    public decimal StaySubtotal { get; set; }
     public decimal SittingSubtotal { get; set; }
     public double TotalDistanceKm { get; set; }
     public double FreeDistanceKm { get; set; }
     public double ChargeableDistanceKm { get; set; }
+    public decimal DistanceFee { get; set; }
     public decimal TravelFee { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal DepositAmount { get; set; }
+    public decimal BalanceDue { get; set; }
 }
 
 public class SitterProfile
@@ -109,21 +195,41 @@ public class SitterProfile
 
 public class SittingBooking
 {
+    private int _sitterId;
+
     public int Id { get; set; }
     public SitterProfile Sitter { get; set; } = new();
+
+    public int SitterId
+    {
+        get => _sitterId != 0 ? _sitterId : (Sitter?.Id ?? 0);
+        set
+        {
+            _sitterId = value;
+            if (Sitter is not null && Sitter.Id == 0)
+            {
+                Sitter.Id = value;
+            }
+        }
+    }
+
     public int? CustomerUserId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerLocation { get; set; } = string.Empty;
     public string SittingType { get; set; } = string.Empty;
+    public string StayType { get; set; } = string.Empty;
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-    public int HoursPerDay { get; set; } = 4;
+    public int HoursPerDay { get; set; } = 8;
     public string ScheduledDate { get; set; } = string.Empty;
     public double DistanceKm { get; set; }
+    public string DistanceOption { get; set; } = string.Empty;
     public decimal TravelFee { get; set; }
     public decimal TotalPrice { get; set; }
+    public decimal DepositAmount { get; set; }
+    public decimal BalanceDue { get; set; }
     public string Notes { get; set; } = string.Empty;
     public bool IsCompleted { get; set; }
     public bool CancellationRequested { get; set; }
@@ -319,6 +425,75 @@ public static class NestWatchStore
         }
     }
 
+    public static void UpdateSitterProfile(
+        int sitterId,
+        int age,
+        string bio,
+        List<string> sittingTypes,
+        string? location = null,
+        double? latitude = null,
+        double? longitude = null,
+        string? photoUrl = null)
+    {
+        lock (StoreLock)
+        {
+            _sitters ??= LoadSitters();
+            var sitter = _sitters.FirstOrDefault(s => s.Id == sitterId);
+            if (sitter is not null)
+            {
+                sitter.Age = Math.Clamp(age, 18, 85);
+                sitter.Bio = bio?.Trim() ?? string.Empty;
+                sitter.SittingTypes = sittingTypes is not null ? new List<string>(sittingTypes) : new List<string>();
+                if (!string.IsNullOrWhiteSpace(location))
+                    sitter.Location = location.Trim();
+                if (latitude is not null && longitude is not null)
+                {
+                    sitter.Latitude = latitude;
+                    sitter.Longitude = longitude;
+                }
+                if (!string.IsNullOrWhiteSpace(photoUrl))
+                    sitter.PhotoUrl = photoUrl;
+
+                SaveSittersLocked();
+            }
+        }
+    }
+
+    public static void UpdateSitterProfile(int sitterId, int age, string location, string bio, List<string> sittingTypes)
+        => UpdateSitterProfile(sitterId, age, bio, sittingTypes, location);
+
+    public static void UpdateSitterProfile(int sitterId, string name, int age, string location, string bio, List<string> sittingTypes)
+    {
+        lock (StoreLock)
+        {
+            _sitters ??= LoadSitters();
+            var sitter = _sitters.FirstOrDefault(s => s.Id == sitterId);
+            if (sitter is not null && !string.IsNullOrWhiteSpace(name))
+            {
+                sitter.Name = name.Trim();
+            }
+        }
+        UpdateSitterProfile(sitterId, age, bio, sittingTypes, location);
+    }
+
+    public static void UpdateSitterAvailableDates(int sitterId, IEnumerable<DateOnly> dates)
+    {
+        lock (StoreLock)
+        {
+            _sitters ??= LoadSitters();
+            var sitter = _sitters.FirstOrDefault(s => s.Id == sitterId);
+            if (sitter is not null)
+            {
+                sitter.AvailableDates = dates
+                    .Distinct()
+                    .OrderBy(d => d)
+                    .ToList();
+                sitter.DateAvailable = FormatOpenAvailableDates(sitter, includeYear: true, fallbackText: "No open dates available");
+                SaveSittersLocked();
+            }
+        }
+    }
+
     public static void UpdateSitterPhoto(int sitterProfileId, string photoUrl)
     {
         if (string.IsNullOrWhiteSpace(photoUrl)) return;
@@ -335,7 +510,7 @@ public static class NestWatchStore
 
             _bookings ??= LoadBookings();
             bool updatedBookings = false;
-            foreach (var booking in _bookings.Where(b => b.Sitter.Id == sitterProfileId))
+            foreach (var booking in _bookings.Where(b => b.SitterId == sitterProfileId))
             {
                 booking.Sitter.PhotoUrl = photoUrl;
                 updatedBookings = true;
@@ -387,6 +562,47 @@ public static class NestWatchStore
         }
     }
 
+    public static bool AreDatesAvailable(int sitterId, DateOnly startDate, DateOnly endDate)
+    {
+        lock (StoreLock)
+        {
+            _sitters ??= LoadSitters();
+            var sitter = _sitters.FirstOrDefault(s => s.Id == sitterId);
+            if (sitter is null) return false;
+            if (sitter.AvailableDates is null || sitter.AvailableDates.Count == 0) return true;
+            if (endDate < startDate) endDate = startDate;
+
+            var availableSet = sitter.AvailableDates.ToHashSet();
+            for (var d = startDate; d <= endDate; d = d.AddDays(1))
+            {
+                if (!availableSet.Contains(d))
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    public static bool AreDatesAvailable(SitterProfile sitter, DateOnly startDate, DateOnly endDate)
+        => AreDatesAvailable(sitter.Id, startDate, endDate);
+
+    public static bool HasDateConflict(int sitterId, DateOnly startDate, DateOnly endDate)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            if (endDate < startDate) endDate = startDate;
+
+            return _bookings.Any(b =>
+                b.SitterId == sitterId &&
+                !b.IsCompleted &&
+                startDate <= b.EndDate &&
+                endDate >= b.StartDate);
+        }
+    }
+
+    public static bool HasDateConflict(SitterProfile sitter, DateOnly startDate, DateOnly endDate)
+        => HasDateConflict(sitter.Id, startDate, endDate);
+
     public static List<DateOnly> GetOpenAvailableDates(int sitterId, IEnumerable<DateOnly>? availableDates = null)
     {
         lock (StoreLock)
@@ -399,7 +615,7 @@ public static class NestWatchStore
                 ?? Enumerable.Empty<DateOnly>();
 
             var activeBookings = _bookings
-                .Where(b => b.Sitter.Id == sitterId && !b.IsCompleted)
+                .Where(b => b.SitterId == sitterId && !b.IsCompleted)
                 .ToList();
 
             return sourceDates
@@ -521,6 +737,63 @@ public static class NestWatchStore
     public static SittingBooking RequestSitter(
         SitterProfile sitter,
         string sittingType,
+        string stayType,
+        double distanceKm,
+        DateOnly startDate,
+        DateOnly endDate,
+        string notes,
+        UserAccount? customer = null)
+    {
+        lock (StoreLock)
+        {
+            _bookings ??= LoadBookings();
+            if (endDate < startDate) endDate = startDate;
+
+            var quote = NestWatchPricing.CalculateQuote(sittingType, stayType, distanceKm, startDate, endDate);
+            string scheduledLabel = startDate == endDate
+                ? startDate.ToString("dd MMM yyyy")
+                : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";
+
+            string distanceLabel = quote.ChargeableDistanceKm > 0
+                ? $"{quote.TotalDistanceKm:0.0} km ({quote.ChargeableDistanceKm:0.0} km beyond 10 km free)"
+                : $"{quote.TotalDistanceKm:0.0} km (Within 10 km free)";
+
+            int nextId = _bookings.Any() ? _bookings.Max(b => b.Id) + 1 : 101;
+            var booking = new SittingBooking
+            {
+                Id = nextId,
+                SitterId = sitter.Id,
+                Sitter = sitter,
+                CustomerUserId = customer?.Id,
+                CustomerName = customer?.FullName ?? "Client",
+                CustomerEmail = customer?.Email ?? string.Empty,
+                CustomerPhone = customer?.PhoneNumber ?? string.Empty,
+                CustomerLocation = customer?.Location ?? string.Empty,
+                SittingType = sittingType,
+                StayType = quote.StayType,
+                StartDate = startDate,
+                EndDate = endDate,
+                HoursPerDay = quote.HoursPerDay,
+                ScheduledDate = scheduledLabel,
+                DistanceKm = quote.TotalDistanceKm,
+                DistanceOption = distanceLabel,
+                TravelFee = quote.DistanceFee,
+                TotalPrice = quote.TotalAmount,
+                DepositAmount = quote.DepositAmount,
+                BalanceDue = quote.BalanceDue,
+                Notes = string.IsNullOrWhiteSpace(notes) ? "Standard sitting request." : notes.Trim(),
+                IsCompleted = false
+            };
+
+            _bookings.Insert(0, booking);
+            SaveBookingsLocked();
+            return booking;
+        }
+    }
+
+    public static SittingBooking RequestSitter(
+        SitterProfile sitter,
+        string sittingType,
         DateOnly startDate,
         DateOnly endDate,
         int hoursPerDay,
@@ -538,10 +811,15 @@ public static class NestWatchStore
                 ? startDate.ToString("dd MMM yyyy")
                 : $"{startDate:dd MMM yyyy} – {endDate:dd MMM yyyy}";
 
+            string distanceLabel = quote.ChargeableDistanceKm > 0
+                ? $"{quote.TotalDistanceKm:0.0} km ({quote.ChargeableDistanceKm:0.0} km beyond 10 km free)"
+                : $"{quote.TotalDistanceKm:0.0} km (Within 10 km free)";
+
             int nextId = _bookings.Any() ? _bookings.Max(b => b.Id) + 1 : 101;
             var booking = new SittingBooking
             {
                 Id = nextId,
+                SitterId = sitter.Id,
                 Sitter = sitter,
                 CustomerUserId = customer?.Id,
                 CustomerName = customer?.FullName ?? "Client",
@@ -549,13 +827,17 @@ public static class NestWatchStore
                 CustomerPhone = customer?.PhoneNumber ?? string.Empty,
                 CustomerLocation = customer?.Location ?? string.Empty,
                 SittingType = sittingType,
+                StayType = quote.StayType,
                 StartDate = startDate,
                 EndDate = endDate,
                 HoursPerDay = quote.HoursPerDay,
                 ScheduledDate = scheduledLabel,
                 DistanceKm = quote.TotalDistanceKm,
+                DistanceOption = distanceLabel,
                 TravelFee = quote.TravelFee,
                 TotalPrice = quote.TotalAmount,
+                DepositAmount = quote.DepositAmount,
+                BalanceDue = quote.BalanceDue,
                 Notes = string.IsNullOrWhiteSpace(notes) ? "Standard sitting request." : notes.Trim(),
                 IsCompleted = false
             };
@@ -594,6 +876,18 @@ public static class NestWatchStore
                     : reason.Trim();
                 SaveBookingsLocked();
             }
+        }
+    }
+
+    public static void ResolveCancellation(int bookingId, bool approve)
+    {
+        if (approve)
+        {
+            ApproveCancellation(bookingId);
+        }
+        else
+        {
+            DismissCancellationRequest(bookingId);
         }
     }
 
@@ -638,7 +932,7 @@ public static class NestWatchStore
             var booking = _bookings.FirstOrDefault(b => b.Id == bookingId);
             if (booking is not null)
             {
-                var liveSitter = _sitters.FirstOrDefault(s => s.Id == booking.Sitter.Id) ?? booking.Sitter;
+                var liveSitter = _sitters.FirstOrDefault(s => s.Id == booking.SitterId) ?? booking.Sitter;
                 if (booking.UserRating is null)
                 {
                     double totalScore = (liveSitter.Rating * liveSitter.ReviewCount) + stars;
@@ -676,7 +970,7 @@ public static class NestWatchStore
             _messages ??= LoadMessages();
 
             var sitterBookingIds = _bookings
-                .Where(b => b.Sitter.Id == sitterId)
+                .Where(b => b.SitterId == sitterId)
                 .Select(b => b.Id)
                 .ToHashSet();
 
@@ -693,10 +987,13 @@ public static class NestWatchStore
         return Regex.IsMatch(text, @"\d");
     }
 
-    public static bool SendBookingMessage(int bookingId, UserAccount sender, string content)
+    public static string? SendBookingMessage(int bookingId, string senderName, string senderRole, string content)
     {
-        if (string.IsNullOrWhiteSpace(content) || ContainsBlockedNumbers(content))
-            return false;
+        if (string.IsNullOrWhiteSpace(content))
+            return "Please enter a message before sending.";
+
+        if (ContainsBlockedNumbers(content))
+            return "Numbers and phone digits are not allowed in messages.";
 
         lock (StoreLock)
         {
@@ -706,15 +1003,47 @@ public static class NestWatchStore
             {
                 Id = nextId,
                 BookingId = bookingId,
-                SenderUserId = sender.Id,
-                SenderName = sender.FullName,
-                SenderRole = sender.Role,
+                SenderUserId = 0,
+                SenderName = string.IsNullOrWhiteSpace(senderName) ? "User" : senderName.Trim(),
+                SenderRole = string.IsNullOrWhiteSpace(senderRole) ? "Customer" : senderRole.Trim(),
                 Content = content.Trim(),
                 SentAt = DateTime.Now
             });
             SaveMessagesLocked();
-            return true;
+            return null;
         }
+    }
+
+    public static string? SendBookingMessage(int bookingId, int senderUserId, string senderName, string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+            return "Please enter a message before sending.";
+
+        if (ContainsBlockedNumbers(content))
+            return "Numbers and phone digits are not allowed in messages.";
+
+        lock (StoreLock)
+        {
+            _messages ??= LoadMessages();
+            int nextId = _messages.Any() ? _messages.Max(m => m.Id) + 1 : 1;
+            _messages.Add(new ChatMessage
+            {
+                Id = nextId,
+                BookingId = bookingId,
+                SenderUserId = senderUserId,
+                SenderName = string.IsNullOrWhiteSpace(senderName) ? "User" : senderName.Trim(),
+                SenderRole = "User",
+                Content = content.Trim(),
+                SentAt = DateTime.Now
+            });
+            SaveMessagesLocked();
+            return null;
+        }
+    }
+
+    public static bool SendBookingMessage(int bookingId, UserAccount sender, string content)
+    {
+        return SendBookingMessage(bookingId, sender.FullName, sender.Role, content) is null;
     }
 
     public static void DeleteMessage(int messageId)
