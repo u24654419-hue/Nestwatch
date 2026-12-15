@@ -1,4 +1,5 @@
-﻿@implements IDisposable
+﻿@rendermode InteractiveServer
+@implements IDisposable
 @inject UserSessionService Session
 
 <div class="top-row ps-3 navbar navbar-dark nw-sidebar-header">
@@ -11,7 +12,7 @@
 
 <div class="nav-scrollable nw-sidebar" onclick="document.querySelector('.navbar-toggler').click()">
     <div class="px-3 pt-3 pb-2">
-        <div class="p-2 px-3 rounded-3 text-white" style="background: rgba(255,255,255,0.14); font-size: 0.84rem; border: 1px solid rgba(255,255,255,0.18);">
+        <div class="p-2 px-3 rounded-3 text-white" style="background: rgba(255,255,255,0.12); font-size: 0.84rem;">
             <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">
                 @CurrentRole Portal
             </div>
@@ -36,7 +37,7 @@
 
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="admin-requests">
-                    <span class="me-2">📋</span> Requests & Approvals
+                    <span class="me-2">🙋</span> Requests & Approvals
                 </NavLink>
             </div>
 
@@ -51,6 +52,12 @@
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="sitter-dashboard" Match="NavLinkMatch.All">
                     <span class="me-2">📋</span> My Sitter Portal
+                </NavLink>
+            </div>
+
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="sitter-messages">
+                    <span class="me-2">💬</span> Messages & Sitters
                 </NavLink>
             </div>
         }
@@ -87,7 +94,7 @@
             </div>
         }
 
-        <hr style="border-color: rgba(255,255,255,0.22); margin: 1rem 1.25rem;" />
+        <hr style="border-color: rgba(255,255,255,0.2); margin: 1rem 1.25rem;" />
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="login?logout=true">
@@ -122,16 +129,16 @@
 
 <style>
     .nw-sidebar-header {
-        background-color: #1e3a8a !important;
+        background-color: #115e59 !important;
     }
 
     .nw-sidebar {
-        background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%) !important;
+        background: linear-gradient(180deg, #115e59 0%, #0f766e 100%) !important;
         min-height: calc(100vh - 3.5rem);
     }
 
     .nw-sidebar .nav-link {
-        color: rgba(255, 255, 255, 0.90) !important;
+        color: rgba(255, 255, 255, 0.88) !important;
         border-radius: 10px;
         margin-bottom: 0.3rem;
         font-weight: 500;
@@ -140,7 +147,7 @@
 
     .nw-sidebar .nav-link:hover,
     .nw-sidebar .nav-link.active {
-        background-color: rgba(255, 255, 255, 0.22) !important;
+        background-color: rgba(255, 255, 255, 0.18) !important;
         color: #ffffff !important;
         font-weight: 600;
     }

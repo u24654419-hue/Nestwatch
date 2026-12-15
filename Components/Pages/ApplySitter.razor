@@ -9,21 +9,21 @@
 <div class="mb-4">
     <a href="/dashboard" class="text-decoration-none fw-semibold" style="color: #0f766e;">← Back to Home</a>
     <h1 style="font-weight: 800; color: #0f172a; margin-top: 0.4rem; margin-bottom: 0.25rem;">Request to be a Sitter</h1>
-    <p style="color: #475569; margin: 0;">Read the Sitter License Agreement and submit your profile details for Admin approval.</p>
+    <p style="color: #475569; margin: 0;">Read the Sitter License Agreement, upload your profile photo, and submit your profile details for Admin approval.</p>
 </div>
 
 @if (Session.CurrentUser is not null)
 {
     @if (!string.IsNullOrEmpty(StatusMessage))
     {
-        <div id="sitter-status-alert" class="alert alert-success rounded-4 p-3 mb-4">
+        <div class="alert alert-success rounded-4 p-3 mb-4">
             <strong>Application Submitted:</strong> @StatusMessage
         </div>
     }
 
     @if (!string.IsNullOrEmpty(ErrorMessage))
     {
-        <div id="sitter-status-alert" class="alert alert-danger rounded-4 p-3 mb-4">@ErrorMessage</div>
+        <div class="alert alert-danger rounded-4 p-3 mb-4">@ErrorMessage</div>
     }
 
     @if (Session.CurrentUser.HasPendingSitterRequest)
@@ -67,7 +67,7 @@
                     </p>
                     <p class="mb-2">
                         <strong>4. Admin Permission Required for Friends & Family:</strong>
-                        You must <strong>ask the Admin for permission</strong> regarding any friends or family members who can join you during a sitting. Unapproved visitors are not permitted, and you may never photograph or share private areas of a client's home or children on social media.
+                        You must <strong>ask the Admin for prior permission</strong> regarding any friends or family members who can join you during a sitting. Unapproved visitors are not permitted, and you may never photograph or share private areas of a client's home or children on social media.
                     </p>
                     <p class="mb-2">
                         <strong>5. Availability Accuracy & Punctuality:</strong>
@@ -96,6 +96,30 @@
         <div class="col-lg-6">
             <div class="p-4 bg-white rounded-4 border shadow-sm h-100">
                 <h4 class="fw-bold mb-3" style="color: #0f172a;">Your Sitter Profile Details</h4>
+
+                <!-- PROFILE PHOTO PICKER -->
+                <div class="mb-3 p-3 rounded-3 d-flex align-items-center gap-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                    @if (!string.IsNullOrWhiteSpace(UploadedPhotoUrl))
+                    {
+                        <img src="@UploadedPhotoUrl" alt="Preview" style="width: 68px; height: 68px; border-radius: 14px; object-fit: cover; border: 2px solid #0f766e;" />
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center justify-content-center fw-bold text-white"
+                             style="width: 68px; height: 68px; border-radius: 14px; background-color: #0f766e; font-size: 1.3rem;">
+                            📷
+                        </div>
+                    }
+                    <div>
+                        <label class="btn btn-sm text-white fw-semibold" style="background-color: #0f766e; cursor: pointer;">
+                            Choose Profile Photo (Gallery / PC / Phone)
+                            <InputFile OnChange="HandlePhotoUpload" accept="image/*" style="display: none;" />
+                        </label>
+                        <div class="small text-muted mt-1">
+                            @(string.IsNullOrWhiteSpace(UploadedPhotoUrl) ? "Optional: upload a clear face photo so customers recognize you." : "✓ Photo selected and ready!")
+                        </div>
+                    </div>
+                </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Full Name</label>
@@ -162,6 +186,7 @@
     private string PreciseLocation = "";
     private double? DetectedLat;
     private double? DetectedLon;
+    private string UploadedPhotoUrl = "";
     private bool IsDetecting;
     private bool OfferHouse = true;
     private bool OfferChild = true;
@@ -197,6 +222,7 @@
             PreciseLocation = Session.CurrentUser.Location;
             DetectedLat = Session.CurrentUser.Latitude;
             DetectedLon = Session.CurrentUser.Longitude;
+            UploadedPhotoUrl = Session.CurrentUser.AppliedPhotoUrl;
 
             if (Session.CurrentUser.HasPendingSitterRequest)
             {
@@ -207,6 +233,27 @@
                 OfferDog = Session.CurrentUser.AppliedSittingTypes.Contains("Dog Sitting");
                 AcceptedSitterAgreement = true;
             }
+        }
+    }
+
+    private async Task HandlePhotoUpload(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+
+        try
+        {
+            ErrorMessage = null;
+            var resizedImage = await file.RequestImageFileAsync("image/jpeg", 400, 400);
+            using var stream = resizedImage.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            UploadedPhotoUrl = $"data:image/jpeg;base64,{base64}";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not upload photo: {ex.Message}";
         }
     }
 
@@ -224,7 +271,6 @@
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
-            await ScrollToAlertAsync();
         }
         finally
         {
@@ -239,21 +285,21 @@
         if (!AcceptedSitterAgreement)
         {
             ErrorMessage = "You must accept the Sitter License Agreement before submitting.";
-            await ScrollToAlertAsync();
+            await ScrollToTopAsync();
             return;
         }
 
         if (Age < 18 || Age > 85)
         {
             ErrorMessage = "Applicants must be at least 18 years old.";
-            await ScrollToAlertAsync();
+            await ScrollToTopAsync();
             return;
         }
 
         if (string.IsNullOrWhiteSpace(PreciseLocation))
         {
             ErrorMessage = "Please enter or detect your precise street, suburb, and city.";
-            await ScrollToAlertAsync();
+            await ScrollToTopAsync();
             return;
         }
 
@@ -265,14 +311,14 @@
         if (!selectedTypes.Any())
         {
             ErrorMessage = "Please select at least one type of sitting you offer.";
-            await ScrollToAlertAsync();
+            await ScrollToTopAsync();
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Bio))
         {
             ErrorMessage = "Please enter a short bio describing your sitting experience.";
-            await ScrollToAlertAsync();
+            await ScrollToTopAsync();
             return;
         }
 
@@ -284,16 +330,20 @@
             selectedTypes,
             PreciseLocation,
             DetectedLat,
-            DetectedLon);
+            DetectedLon,
+            UploadedPhotoUrl);
         Session.SyncCurrentUserFromDisk();
         StatusMessage = "Your request to become a sitter has been sent to the Admin for approval.";
-        await ScrollToAlertAsync();
+        await ScrollToTopAsync();
     }
 
-    private async Task ScrollToAlertAsync()
+    private async Task ScrollToTopAsync()
     {
-        StateHasChanged();
-        await Task.Delay(50);
-        await JS.InvokeVoidAsync("nestWatchScrollToMessage", "sitter-status-alert");
+        await Task.Yield();
+        try
+        {
+            await JS.InvokeVoidAsync("window.scrollTo", 0, 0);
+        }
+        catch { }
     }
 }

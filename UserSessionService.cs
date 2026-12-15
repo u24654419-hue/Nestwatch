@@ -4,7 +4,33 @@ namespace NestWatch.Services;
 
 public class UserSessionService
 {
-    public UserAccount? CurrentUser { get; private set; }
+    private static int? _persistedUserId;
+    private UserAccount? _currentUser;
+
+    public UserAccount? CurrentUser
+    {
+        get
+        {
+            if (_currentUser is not null)
+            {
+                return _currentUser;
+            }
+
+            if (_persistedUserId is not null)
+            {
+                var restored = UserAccount.RegisteredUsers
+                    .FirstOrDefault(u => u.Id == _persistedUserId.Value);
+
+                if (restored is not null)
+                {
+                    _currentUser = restored;
+                    return _currentUser;
+                }
+            }
+
+            return null;
+        }
+    }
 
     public bool IsLoggedIn => CurrentUser is not null;
 
@@ -14,24 +40,29 @@ public class UserSessionService
 
     public void Login(UserAccount user)
     {
-        CurrentUser = user;
+        _currentUser = user;
+        _persistedUserId = user.Id;
         OnChange?.Invoke();
     }
 
     public void Logout()
     {
-        CurrentUser = null;
+        _currentUser = null;
+        _persistedUserId = null;
         OnChange?.Invoke();
     }
 
     public void SyncCurrentUserFromDisk()
     {
-        if (CurrentUser is null) return;
+        var activeId = _currentUser?.Id ?? _persistedUserId;
+        if (activeId is null) return;
+
         UserAccount.ReloadFromDisk();
-        var updated = UserAccount.RegisteredUsers.FirstOrDefault(u => u.Id == CurrentUser.Id);
+        var updated = UserAccount.RegisteredUsers.FirstOrDefault(u => u.Id == activeId.Value);
         if (updated is not null)
         {
-            CurrentUser = updated;
+            _currentUser = updated;
+            _persistedUserId = updated.Id;
             OnChange?.Invoke();
         }
     }

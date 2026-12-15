@@ -53,7 +53,7 @@ public class UserAccount
     // "Admin", "Sitter", or "Customer"
     public string Role { get; set; } = "Customer";
 
-    // Links a "Sitter" login to their SitterProfile Id in sitters
+    // Links a "Sitter" login to their SitterProfile Id in sitters.json
     public int? SitterProfileId { get; set; }
 
     // Sitter application fields when a Customer clicks "Request to be a Sitter"
@@ -61,6 +61,7 @@ public class UserAccount
     public int AppliedSitterAge { get; set; } = 25;
     public string AppliedSitterBio { get; set; } = string.Empty;
     public List<string> AppliedSittingTypes { get; set; } = new();
+    public string AppliedPhotoUrl { get; set; } = string.Empty;
     public DateTime? AcceptedSitterTermsAt { get; set; }
 
     public static void ReloadFromDisk()
@@ -117,7 +118,8 @@ public class UserAccount
         List<string> sittingTypes,
         string? updatedLocation = null,
         double? latitude = null,
-        double? longitude = null)
+        double? longitude = null,
+        string? photoUrl = null)
     {
         lock (FileLock)
         {
@@ -130,6 +132,10 @@ public class UserAccount
                 user.AppliedSitterBio = bio.Trim();
                 user.AppliedSittingTypes = sittingTypes;
                 user.AcceptedSitterTermsAt = DateTime.Now;
+                if (!string.IsNullOrWhiteSpace(photoUrl))
+                {
+                    user.AppliedPhotoUrl = photoUrl;
+                }
                 if (!string.IsNullOrWhiteSpace(updatedLocation))
                 {
                     user.Location = updatedLocation.Trim();
@@ -200,13 +206,10 @@ public class UserAccount
 
     private static void SaveUsersLocked()
     {
-        if (_cachedUsers is null) return;
-        var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
-
-        CloudDb.SaveJson("users", json);
-
         try
         {
+            if (_cachedUsers is null) return;
+            var json = JsonSerializer.Serialize(_cachedUsers, JsonOptions);
             File.WriteAllText(FilePath, json);
         }
         catch
@@ -217,47 +220,21 @@ public class UserAccount
 
     private static List<UserAccount> LoadUsersFromDisk()
     {
-        var cloudJson = CloudDb.LoadJson("users");
-        if (!string.IsNullOrWhiteSpace(cloudJson))
+        try
         {
-            try
+            if (File.Exists(FilePath))
             {
-                var cloudLoaded = JsonSerializer.Deserialize<List<UserAccount>>(cloudJson, JsonOptions);
-                if (cloudLoaded is not null && cloudLoaded.Count > 0)
+                var json = File.ReadAllText(FilePath);
+                var loaded = JsonSerializer.Deserialize<List<UserAccount>>(json, JsonOptions);
+                if (loaded is not null && loaded.Count > 0)
                 {
-                    return cloudLoaded;
+                    return loaded;
                 }
-            }
-            catch
-            {
-                // Fall through if cloud JSON is malformed
             }
         }
-
-        if (!CloudDb.IsConfigured)
+        catch
         {
-            try
-            {
-                if (File.Exists(FilePath))
-                {
-                    var json = File.ReadAllText(FilePath);
-                    var loaded = JsonSerializer.Deserialize<List<UserAccount>>(json, JsonOptions);
-                    if (loaded is not null && loaded.Count > 0)
-                    {
-                        bool hasOldPlaceholder = loaded.Count == 1 &&
-                            loaded[0].Email.Equals("admin@nestwatch.com", StringComparison.OrdinalIgnoreCase);
-
-                        if (!hasOldPlaceholder)
-                        {
-                            return loaded;
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // Fall back to default admin account
-            }
+            // Fall back to starter admin account
         }
 
         var defaults = new List<UserAccount>
@@ -265,11 +242,11 @@ public class UserAccount
             new()
             {
                 Id = 1,
-                FullName = "Luke Janse van Rensburg",
-                Email = "u24654419@tuks.co.za",
-                PhoneNumber = "0646633375",
-                Location = "Lynda Place, Erasmusrand, Pretoria, 0048",
-                Password = "LukeJvR324@",
+                FullName = "NestWatch Admin",
+                Email = "admin@nestwatch.com",
+                PhoneNumber = "082 000 0001",
+                Location = "Brooklyn, Pretoria, 0181",
+                Password = "admin123",
                 Role = "Admin"
             }
         };
