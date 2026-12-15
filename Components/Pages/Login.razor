@@ -8,14 +8,15 @@
 
 <div class="auth-card">
     <div style="text-align: center;">
+        <img src="icon.svg" alt="The Household Au Pair" style="width: 54px; height: 54px; margin-bottom: 0.65rem; border-radius: 14px;" />
         <div class="brand-badge">The Household Au Pair</div>
         <h2 style="margin: 0 0 0.4rem 0; color: #0f172a;">Welcome back</h2>
-        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Sign in to your The Household Au Pair account.</p>
+        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Sign in to access your portal.</p>
     </div>
 
     @if (AccountCreated)
     {
-        <div class="alert-success">Your account has been created. Please log in below.</div>
+        <div class="alert-success">Account created! Please log in below.</div>
     }
 
     @if (!string.IsNullOrEmpty(ErrorMessage))
@@ -23,24 +24,24 @@
         <div class="alert-error">@ErrorMessage</div>
     }
 
-    <EditForm Model="LoginModel" OnValidSubmit="HandleLogin">
-        <DataAnnotationsValidator />
-
+    <form @onsubmit="HandleLogin" @onsubmit:preventDefault>
         <div class="form-group">
             <label>Email Address</label>
-            <InputText @bind-Value="LoginModel.Email" class="form-input" placeholder="you@example.com" />
+            <input @bind="Email" type="email" class="form-input" placeholder="you@example.com" required />
         </div>
 
         <div class="form-group">
             <label>Password</label>
-            <InputText @bind-Value="LoginModel.Password" type="password" class="form-input" placeholder="Enter your password" />
+            <input @bind="Password" type="password" class="form-input" placeholder="Enter your password" required />
         </div>
 
-        <button type="submit" class="btn-primary" style="margin-top: 0.5rem;">Log In</button>
-    </EditForm>
+        <button type="submit" class="btn-primary" style="margin-top: 0.5rem;" disabled="@(!_isInteractive || _isSubmitting)">
+            @(!_isInteractive ? "Connecting..." : (_isSubmitting ? "Logging in..." : "Log In"))
+        </button>
+    </form>
 
     <div class="auth-footer">
-        Don't have an account? <a href="/register">Create one</a> · <a href="/">Home</a>
+        New here? <a href="/register">Create an account</a> · <a href="/">Home</a>
     </div>
 </div>
 
@@ -51,52 +52,72 @@
     [SupplyParameterFromQuery(Name = "logout")]
     public bool IsLogout { get; set; }
 
-    private LoginInput LoginModel { get; set; } = new();
+    private string Email { get; set; } = string.Empty;
+    private string Password { get; set; } = string.Empty;
     private string? ErrorMessage;
+    private bool _isInteractive;
+    private bool _isSubmitting;
 
     protected override void OnInitialized()
     {
-        UserAccount.ReloadFromDisk();
         if (IsLogout)
         {
             Session.Logout();
         }
     }
 
-    private void HandleLogin()
+    protected override void OnAfterRender(bool firstRender)
     {
-        UserAccount.ReloadFromDisk();
-        NestWatchStore.SyncSittersWithUsers(UserAccount.RegisteredUsers);
-
-        var matchingUser = UserAccount.RegisteredUsers.FirstOrDefault(u =>
-            u.Email.Equals(LoginModel.Email.Trim(), StringComparison.OrdinalIgnoreCase) &&
-            u.Password == LoginModel.Password);
-
-        if (matchingUser is null)
+        if (firstRender)
         {
-            ErrorMessage = "Invalid email or password. Please check your details and try again.";
-            return;
-        }
-
-        Session.Login(matchingUser);
-
-        if (matchingUser.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
-        {
-            Navigation.NavigateTo("/admin-dashboard");
-        }
-        else if (matchingUser.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
-        {
-            Navigation.NavigateTo("/sitter-dashboard");
-        }
-        else
-        {
-            Navigation.NavigateTo("/dashboard");
+            _isInteractive = true;
+            StateHasChanged();
         }
     }
 
-    public class LoginInput
+    private void HandleLogin()
     {
-        public string Email { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
+        if (!_isInteractive || _isSubmitting) return;
+
+        _isSubmitting = true;
+        ErrorMessage = null;
+
+        try
+        {
+            UserAccount.ReloadFromDisk();
+
+            var matchedUser = UserAccount.RegisteredUsers.FirstOrDefault(u =>
+                u.Email.Equals(Email.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                u.Password == Password);
+
+            if (matchedUser is null)
+            {
+                ErrorMessage = "Invalid email or password. Please check your details and try again.";
+                return;
+            }
+
+            Session.Login(matchedUser);
+
+            if (matchedUser.Role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                Navigation.NavigateTo("/admin-dashboard");
+            }
+            else if (matchedUser.Role.Equals("Sitter", StringComparison.OrdinalIgnoreCase))
+            {
+                Navigation.NavigateTo("/sitter-dashboard");
+            }
+            else
+            {
+                Navigation.NavigateTo("/dashboard");
+            }
+        }
+        catch
+        {
+            ErrorMessage = "Unable to connect right now. Please try clicking Log In again.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
     }
 }

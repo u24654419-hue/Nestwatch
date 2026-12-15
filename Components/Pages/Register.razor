@@ -8,9 +8,10 @@
 
 <div class="auth-card">
     <div style="text-align: center;">
+        <img src="icon.svg" alt="The Household Au Pair" style="width: 54px; height: 54px; margin-bottom: 0.65rem; border-radius: 14px;" />
         <div class="brand-badge">The Household Au Pair</div>
         <h2 style="margin: 0 0 0.4rem 0; color: #0f172a;">Create your account</h2>
-        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Book trusted house, child, and dog sitting.</p>
+        <p class="app-subtitle" style="margin-bottom: 1.4rem;">Book trusted child, pet, and home sitting.</p>
     </div>
 
     @if (!string.IsNullOrEmpty(ErrorMessage))
@@ -43,13 +44,13 @@
             <label>Precise Location (Street, Suburb, City, Postal Code)</label>
             <div class="location-row">
                 <InputText @bind-Value="NewAccount.Location" class="form-input" placeholder="e.g. 142 Jan Shoba St, Brooklyn, Pretoria, 0181" />
-                <button type="button" class="btn-detect" @onclick="DetectLocation" disabled="@IsDetectingLocation">
+                <button type="button" class="btn-detect" @onclick="DetectLocation" disabled="@(!_isInteractive || IsDetectingLocation)">
                     @(IsDetectingLocation ? "Locating..." : "📍 Detect")
                 </button>
             </div>
             @if (!string.IsNullOrEmpty(LocationStatus))
             {
-                <span style="font-size: 0.8rem; color: #0f766e; display: block; margin-top: 0.3rem;">@LocationStatus</span>
+                <span style="font-size: 0.8rem; color: #1d4ed8; display: block; margin-top: 0.3rem;">@LocationStatus</span>
             }
             <ValidationMessage For="() => NewAccount.Location" />
         </div>
@@ -60,7 +61,9 @@
             <ValidationMessage For="() => NewAccount.Password" />
         </div>
 
-        <button type="submit" class="btn-primary" style="margin-top: 0.5rem;">Create Account</button>
+        <button type="submit" class="btn-primary" style="margin-top: 0.5rem;" disabled="@(!_isInteractive)">
+            @(_isInteractive ? "Create Account" : "Connecting...")
+        </button>
     </EditForm>
 
     <div class="auth-footer">
@@ -73,6 +76,7 @@
     private string? ErrorMessage;
     private string? LocationStatus;
     private bool IsDetectingLocation;
+    private bool _isInteractive;
 
     private sealed class DetailedLocationResult
     {
@@ -86,6 +90,15 @@
         UserAccount.ReloadFromDisk();
     }
 
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _isInteractive = true;
+            StateHasChanged();
+        }
+    }
+
     private async Task DetectLocation()
     {
         IsDetectingLocation = true;
@@ -94,7 +107,7 @@
 
         try
         {
-            var detected = await JS.InvokeAsync<DetailedLocationResult>("The Household Au PairGeo.getDetailedLocation");
+            var detected = await JS.InvokeAsync<DetailedLocationResult>("nestWatchGeo.getDetailedLocation");
             NewAccount.Location = detected.Address;
             NewAccount.Latitude = detected.Latitude;
             NewAccount.Longitude = detected.Longitude;
