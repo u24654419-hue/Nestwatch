@@ -4,12 +4,12 @@
 @inject UserSessionService Session
 @inject IJSRuntime JS
 
-<PageTitle>Request to be a Sitter — NestWatch</PageTitle>
+<PageTitle>Become a Sitter — NestWatch</PageTitle>
 
 <div class="mb-4">
-    <a href="/dashboard" class="text-decoration-none fw-semibold" style="color: #0f766e;">← Back to Home</a>
-    <h1 style="font-weight: 800; color: #0f172a; margin-top: 0.4rem; margin-bottom: 0.25rem;">Request to be a Sitter</h1>
-    <p style="color: #475569; margin: 0;">Read the Sitter License Agreement, upload your profile photo, and submit your profile details for Admin approval.</p>
+    <a href="/dashboard" class="text-decoration-none fw-semibold" style="color: #1d4ed8;">← Back to Home</a>
+    <h1 style="font-weight: 800; color: #0f172a; margin-top: 0.4rem; margin-bottom: 0.25rem;">Become a Sitter</h1>
+    <p style="color: #475569; margin: 0;">Read the Sitter License Agreement, upload your required profile photo, and submit your details for Admin approval.</p>
 </div>
 
 @if (Session.CurrentUser is not null)
@@ -28,7 +28,7 @@
 
     @if (Session.CurrentUser.HasPendingSitterRequest)
     {
-        <div class="p-4 bg-white rounded-4 border shadow-sm mb-4" style="border-left: 5px solid #0f766e !important;">
+        <div class="p-4 bg-white rounded-4 border shadow-sm mb-4" style="border-left: 5px solid #1d4ed8 !important;">
             <span class="badge mb-2" style="background-color: #fef3c7; color: #92400e;">Pending Admin Review</span>
             <h5 class="fw-bold mb-1">Your Sitter Application is Under Review</h5>
             <p class="text-muted mb-2">
@@ -97,26 +97,29 @@
             <div class="p-4 bg-white rounded-4 border shadow-sm h-100">
                 <h4 class="fw-bold mb-3" style="color: #0f172a;">Your Sitter Profile Details</h4>
 
-                <!-- PROFILE PHOTO PICKER -->
-                <div class="mb-3 p-3 rounded-3 d-flex align-items-center gap-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                <!-- REQUIRED PROFILE PHOTO PICKER -->
+                <div class="mb-3 p-3 rounded-3 d-flex align-items-center gap-3"
+                     style="background-color: #eff6ff; border: 1px solid @(string.IsNullOrWhiteSpace(UploadedPhotoUrl) ? "#93c5fd" : "#1d4ed8");">
                     @if (!string.IsNullOrWhiteSpace(UploadedPhotoUrl))
                     {
-                        <img src="@UploadedPhotoUrl" alt="Preview" style="width: 68px; height: 68px; border-radius: 14px; object-fit: cover; border: 2px solid #0f766e;" />
+                        <img src="@UploadedPhotoUrl" alt="Preview" style="width: 68px; height: 68px; border-radius: 14px; object-fit: cover; border: 2px solid #1d4ed8;" />
                     }
                     else
                     {
                         <div class="d-flex align-items-center justify-content-center fw-bold text-white"
-                             style="width: 68px; height: 68px; border-radius: 14px; background-color: #0f766e; font-size: 1.3rem;">
+                             style="width: 68px; height: 68px; border-radius: 14px; background-color: #1d4ed8; font-size: 1.3rem;">
                             📷
                         </div>
                     }
                     <div>
-                        <label class="btn btn-sm text-white fw-semibold" style="background-color: #0f766e; cursor: pointer;">
-                            Choose Profile Photo (Gallery / PC / Phone)
+                        <label class="btn btn-sm text-white fw-semibold" style="background-color: #1d4ed8; cursor: pointer;">
+                            Upload Profile Photo (Gallery / PC / Phone) *
                             <InputFile OnChange="HandlePhotoUpload" accept="image/*" style="display: none;" />
                         </label>
-                        <div class="small text-muted mt-1">
-                            @(string.IsNullOrWhiteSpace(UploadedPhotoUrl) ? "Optional: upload a clear face photo so customers recognize you." : "✓ Photo selected and ready!")
+                        <div class="small mt-1 @(string.IsNullOrWhiteSpace(UploadedPhotoUrl) ? "text-danger fw-semibold" : "text-success fw-semibold")">
+                            @(string.IsNullOrWhiteSpace(UploadedPhotoUrl)
+                                ? "Required: upload a clear face photo so customers recognize you."
+                                : "✓ Photo selected and ready!")
                         </div>
                     </div>
                 </div>
@@ -135,7 +138,7 @@
                         <label class="form-label fw-semibold">Precise Location (Street, Suburb, City)</label>
                         <div class="input-group">
                             <input class="form-control" @bind="PreciseLocation" placeholder="Street, Suburb, City, Postal Code" />
-                            <button type="button" class="btn btn-outline-success fw-semibold" @onclick="DetectSitterLocation" disabled="@IsDetecting">
+                            <button type="button" class="btn btn-outline-primary fw-semibold" @onclick="DetectSitterLocation" disabled="@IsDetecting">
                                 @(IsDetecting ? "Locating..." : "📍 Detect")
                             </button>
                         </div>
@@ -165,15 +168,15 @@
                 </div>
 
                 <button class="btn w-100 text-white fw-bold py-2"
-                        style="background-color: #0f766e; border-radius: 10px;"
+                        style="background-color: #1d4ed8; border-radius: 10px;"
                         disabled="@(!AcceptedSitterAgreement)"
                         @onclick="SubmitApplication">
-                    Submit Sitter Request
+                    Submit Sitter Application
                 </button>
                 @if (!AcceptedSitterAgreement)
                 {
                     <div class="text-muted small text-center mt-2">
-                        Please read and tick the Sitter License Agreement checkbox to submit.
+                        Please upload a profile photo and tick the Sitter License Agreement checkbox to submit.
                     </div>
                 }
             </div>
@@ -289,6 +292,13 @@
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(UploadedPhotoUrl))
+        {
+            ErrorMessage = "Profile photo is required. Please upload a clear face photo before submitting.";
+            await ScrollToTopAsync();
+            return;
+        }
+
         if (Age < 18 || Age > 85)
         {
             ErrorMessage = "Applicants must be at least 18 years old.";
@@ -333,7 +343,7 @@
             DetectedLon,
             UploadedPhotoUrl);
         Session.SyncCurrentUserFromDisk();
-        StatusMessage = "Your request to become a sitter has been sent to the Admin for approval.";
+        StatusMessage = "Your sitter application and profile photo have been sent to the Admin for approval.";
         await ScrollToTopAsync();
     }
 

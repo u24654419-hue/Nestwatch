@@ -12,8 +12,8 @@
 
 <div class="nav-scrollable nw-sidebar" onclick="document.querySelector('.navbar-toggler').click()">
     <div class="px-3 pt-3 pb-2">
-        <div class="p-2 px-3 rounded-3 text-white" style="background: rgba(255,255,255,0.12); font-size: 0.84rem;">
-            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">
+        <div class="p-2 px-3 rounded-3 text-white" style="background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); font-size: 0.84rem;">
+            <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.88;">
                 @CurrentRole Portal
             </div>
             <div class="fw-bold text-truncate">@(Session.CurrentUser?.FullName ?? "Guest User")</div>
@@ -37,13 +37,13 @@
 
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="admin-requests">
-                    <span class="me-2">🙋</span> Requests & Approvals
+                    <span class="me-2">📩</span> Requests & Approvals
                 </NavLink>
             </div>
 
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="admin-users">
-                    <span class="me-2">🔑</span> Users & Roles
+                    <span class="me-2">👥</span> Users & Roles
                 </NavLink>
             </div>
         }
@@ -89,12 +89,12 @@
 
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="apply-sitter">
-                    <span class="me-2">🙋</span> Request to be a Sitter
+                    <span class="me-2">✨</span> Become a Sitter
                 </NavLink>
             </div>
         }
 
-        <hr style="border-color: rgba(255,255,255,0.2); margin: 1rem 1.25rem;" />
+        <hr style="border-color: rgba(255,255,255,0.22); margin: 1rem 1.25rem;" />
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="login?logout=true">
@@ -129,11 +129,12 @@
 
 <style>
     .nw-sidebar-header {
-        background-color: #115e59 !important;
+        background-color: #1e3a8a !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .nw-sidebar {
-        background: linear-gradient(180deg, #115e59 0%, #0f766e 100%) !important;
+        background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%) !important;
         min-height: calc(100vh - 3.5rem);
     }
 
@@ -143,12 +144,19 @@
         margin-bottom: 0.3rem;
         font-weight: 500;
         padding: 0.7rem 0.9rem;
+        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .nw-sidebar .nav-link:hover,
-    .nw-sidebar .nav-link.active {
-        background-color: rgba(255, 255, 255, 0.18) !important;
+    .nw-sidebar .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.16) !important;
         color: #ffffff !important;
-        font-weight: 600;
+    }
+
+    .nw-sidebar .nav-link.active {
+        background-color: #2563eb !important;
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
     }
 </style>

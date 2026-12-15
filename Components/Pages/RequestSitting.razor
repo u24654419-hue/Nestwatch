@@ -1,4 +1,4 @@
-@page "/request-sitting"
+﻿@page "/request-sitting"
 @rendermode InteractiveServer
 @inject NavigationManager Navigation
 @inject UserSessionService Session
@@ -110,7 +110,7 @@
             <div class="d-flex align-items-center gap-3">
                 <img src="@SelectedSitterForBooking.PhotoUrl" alt="@SelectedSitterForBooking.Name" style="width: 58px; height: 58px; border-radius: 14px; object-fit: cover;" />
                 <div>
-                    <h4 class="fw-bold mb-1">Confirm Sitting Request with @SelectedSitterForBooking.Name</h4>
+                    <h4 class="fw-bold mb-1">Confirm Sitting Booking with @SelectedSitterForBooking.Name</h4>
                     <div class="small text-muted">
                         <strong>Sitter's Available Dates:</strong>
                         <span class="fw-semibold" style="color: #0f766e;">@openSlotsDisplay</span>
